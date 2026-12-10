@@ -1,0 +1,11 @@
+{
+    "lead_color": "#6000A0",
+    "background_color": "#FFFFFF",
+    "text_color": "#000000",
+    "form_color": "#FAF5E8",
+    "attention_color": "#FF0000",
+    "app_bar_color": "#ECE6F0",
+    "overlay_color": "#E6D9F0",
+    "button_text_color": "#FFFFFF",
+    "secondary_text_color": "#666666"
+}
