@@ -2,22 +2,22 @@ import json
 import os
 
 _COLOR_DEFAULTS = {
-    "lead_color": "#6000a0",
-    "app_bar_color": "#ece6f0",
-    "form_color": "#FAF5E8",
-    "text_color": "#000000",
-    "background_color": "#FFFFFF",
+    "lead_color": "#4C50A6",
+    "app_bar_color": "#DFEEF5",
+    "field_color": "#211134",
+    "text_color": "#FFFFFF",
+    "background_color": "#000041",
     "attention_color": "#FF0000",
     "overlay_color": "#E6D9F0",
     "button_text_color": "#FFFFFF",
-    "secondary_text_color": "#666666",
+    "secondary_text_color": "#CCCCCC",
 }
 
 DEFAULT_COLORS = _COLOR_DEFAULTS.copy()
 
 lead_color: str = _COLOR_DEFAULTS["lead_color"]
 app_bar_color: str = _COLOR_DEFAULTS["app_bar_color"]
-form_color: str = _COLOR_DEFAULTS["form_color"]
+field_color: str = _COLOR_DEFAULTS["field_color"]
 text_color: str = _COLOR_DEFAULTS["text_color"]
 background_color: str = _COLOR_DEFAULTS["background_color"]
 attention_color: str = _COLOR_DEFAULTS["attention_color"]

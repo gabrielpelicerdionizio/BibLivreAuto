@@ -72,7 +72,7 @@ def build_color_tile(
                 side=ft.BorderSide(width=2, color=stl.lead_color),
             ),
         },
-        bgcolor=stl.form_color,
+        bgcolor=stl.field_color,
         on_change=on_change,
         on_submit=submit_color,
     )
@@ -95,7 +95,7 @@ def build_color_tile(
             spacing=8,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
-        bgcolor=stl.form_color,
+        bgcolor=stl.field_color,
         border_radius=10,
         border=ft.Border.all(1, "grey"),
         padding=10,
@@ -160,7 +160,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
             ],
             spacing=8,
         ),
-        bgcolor=stl.form_color,
+        bgcolor=stl.field_color,
         border=ft.Border.all(1, stl.text_color),
         border_radius=8,
         padding=12,
@@ -171,7 +171,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
     track("button_text_color", sample_button.content, "color")
     track("secondary_text_color", field_description, "color")
     track("attention_color", attention_text, "color")
-    track("form_color", preview_inner_card, "bgcolor")
+    track("field_color", preview_inner_card, "bgcolor")
     if color_targets is not None:
         color_targets.setdefault("text_color", []).append(
             lambda color: setattr(preview_inner_card, "border", ft.Border.all(1, color))
@@ -259,7 +259,7 @@ def SettingsView(page: ft.Page, on_back=None, on_save=None) -> ft.Column:
         "lead_color": stl.lead_color,
         "background_color": stl.background_color,
         "text_color": stl.text_color,
-        "form_color": stl.form_color,
+        "field_color": stl.field_color,
         "attention_color": stl.attention_color,
         "app_bar_color": stl.app_bar_color,
         "overlay_color": stl.overlay_color,
@@ -540,7 +540,7 @@ def SettingsView(page: ft.Page, on_back=None, on_save=None) -> ft.Column:
         ("lead_color", "Lead Color"),
         ("background_color", "Background Color"),
         ("text_color", "Text & Borders color"),
-        ("form_color", "Fields Color"),
+        ("field_color", "Fields Color"),
         ("attention_color", "Attention Color"),
         ("app_bar_color", "AppBar & Footer color"),
         ("overlay_color", "Overlay Color"),
@@ -585,7 +585,7 @@ def SettingsView(page: ft.Page, on_back=None, on_save=None) -> ft.Column:
             size=13,
             color=stl.text_color,
         ),
-        bgcolor=stl.form_color,
+        bgcolor=stl.field_color,
         border_radius=10,
         border=ft.Border.all(2, "grey"),
         padding=12,
