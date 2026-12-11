@@ -254,6 +254,7 @@ def SettingsView(page: ft.Page, on_back=None, on_save=None) -> ft.Column:
         shadow_color="black",
     )
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
+    page.navigation_bar = None
 
     colors = {
         "lead_color": stl.lead_color,

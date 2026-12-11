@@ -2,7 +2,7 @@ import json
 import os
 
 _COLOR_DEFAULTS = {
-    "lead_color": "#4C50A6",
+    "lead_color": "#6967C3",
     "app_bar_color": "#DFEEF5",
     "field_color": "#211134",
     "text_color": "#FFFFFF",

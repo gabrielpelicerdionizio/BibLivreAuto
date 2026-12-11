@@ -60,11 +60,43 @@ class fNavBar(ft.Container):
 
 
 class fField(ft.Container):
-    def __init__(self, content, heigt: int = 700, widt: int | None = None):
+    def __init__(self, content, widt: int = 700, heigt: int | None = None):
         super().__init__(
             height=heigt,
             width=widt,
             bgcolor=stl.field_color,
             border=ft.Border.all(1, stl.text_color),
             content=content,
+            border_radius=5,
+            padding=15,
         )
+
+
+def fTextField(label: str, multiline: bool = False, keyboardtype=ft.KeyboardType.TEXT):
+    return ft.TextField(
+        color=stl.text_color,
+        multiline=multiline,
+        cursor_color=stl.lead_color,
+        label=label,
+        keyboard_type=keyboardtype,
+        label_style=ft.TextStyle(color=stl.secondary_text_color),
+        border={
+            ft.ControlState.DEFAULT: ft.OutlineInputBorder(
+                border_radius=10,
+                side=ft.BorderSide(color=stl.lead_color),
+            ),
+            ft.ControlState.FOCUSED: ft.OutlineInputBorder(
+                border_radius=10,
+                side=ft.BorderSide(color=stl.lead_color),
+            ),
+        },
+    )
+
+
+def fButton(text: str, icon=None):
+    content = ft.Text(text, weight=ft.FontWeight.BOLD, color=stl.button_text_color)
+    return ft.Button(
+        bgcolor=stl.lead_color,
+        content=content,
+        icon=ft.Icon(icon, color=stl.button_text_color) if icon else None,
+    )
