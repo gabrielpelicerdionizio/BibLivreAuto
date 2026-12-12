@@ -231,7 +231,12 @@ def build_app_preview(color_targets=None) -> ft.Container:
     return preview
 
 
-def SettingsView(page: ft.Page, on_back=None, on_save=None) -> ft.Column:
+def SettingsView(
+    page: ft.Page,
+    on_back=None,
+    on_save=None,
+    expandable_sections: list[ft.Control] | None = None,
+) -> ft.Column:
     """Build the settings page interface.
 
     Args:
@@ -240,7 +245,7 @@ def SettingsView(page: ft.Page, on_back=None, on_save=None) -> ft.Column:
         on_save: Optional callback invoked after saving the palette.
 
     Returns:
-        ft.Column: Settings-page column containing the app-style section.
+        ft.Column: Settings-page column containing expandable sections.
     """
     page.appbar = ft.AppBar(
         leading=ft.IconButton(
@@ -675,6 +680,7 @@ def SettingsView(page: ft.Page, on_back=None, on_save=None) -> ft.Column:
 
     return ft.Column(
         [
+            *(expandable_sections or []),
             app_style_section,
         ],
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,

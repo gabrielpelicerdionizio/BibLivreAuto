@@ -100,3 +100,21 @@ def fButton(text: str, icon=None):
         content=content,
         icon=ft.Icon(icon, color=stl.button_text_color) if icon else None,
     )
+
+
+def fSwitch(label):
+    return ft.Switch(
+        label=label,
+        label_text_style=ft.TextStyle(color=stl.secondary_text_color),
+        active_color=stl.lead_color,
+    )
+
+
+def fCheckBox():
+    return ft.Checkbox(
+        check_color=stl.button_text_color,
+        fill_color={
+            ft.ControlState.DISABLED: stl.secondary_text_color,
+            ft.ControlState.SELECTED: stl.lead_color,
+        },
+    )
