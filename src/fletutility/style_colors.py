@@ -7,7 +7,7 @@ _COLOR_DEFAULTS = {
     "field_color": "#211134",
     "text_color": "#FFFFFF",
     "background_color": "#000041",
-    "attention_color": "#FF0000",
+    "attention_color": "#DD0000",
     "overlay_color": "#E6D9F0",
     "button_text_color": "#FFFFFF",
     "secondary_text_color": "#CCCCCC",

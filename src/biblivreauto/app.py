@@ -104,18 +104,20 @@ def main(page: ft.Page):
             self.isbn = isbn
             self.image_path = image_path
             self.selected = False
+            self.selected_checkbox = gui.fCheckBox()
+            self.remove_button = gui.fButton("Remover pacote")
+            self.remove_button.bgcolor = stl.attention_color
+            self.edit_button = gui.fButton("Editar pacote")
 
             final_isbn_edit_checkbox_row = ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN
             )
             infos_column = ft.Column([final_isbn_edit_checkbox_row])
 
-            selected_checkbox = gui.fCheckBox()
-
             if self.isbn:
                 final_isbn_edit_checkbox_row.controls.append(
                     ft.Text(
-                        self.isbn,
+                        f"ISBN: {self.isbn}",
                         color=stl.text_color,
                         size=15,
                         weight=ft.FontWeight.BOLD,
@@ -124,24 +126,85 @@ def main(page: ft.Page):
             if self.image_path:
                 infos_column.controls.append(ft.Image(self.image_path))
 
-                final_isbn_edit_checkbox_row.controls.append(selected_checkbox)
+                final_isbn_edit_checkbox_row.controls.append(self.selected_checkbox)
+
+            infos_column.controls.append(
+                ft.Row(
+                    [self.remove_button, self.edit_button],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                )
+            )
 
             super().__init__(infos_column, widt=500)
 
-            def update_selection(_):
-                self.selected = bool(selected_checkbox.value)
-                border_width = 2 if self.selected else 1
-                border_color = stl.lead_color if self.selected else stl.text_color
-                self.border = ft.Border.all(border_width, border_color)
-                self.update()
+            def handle_click(_):
+                self.SetSelected(not self.selected)
 
-            selected_checkbox.on_change = update_selection
+            def remove_package(_):
+                if self in pack_column.controls:
+                    pack_column.controls.remove(self)
+                    UpdatePackButtons()
+
+            self.on_click = handle_click
+            self.selected_checkbox.on_change = lambda _: self.SetSelected(
+                bool(self.selected_checkbox.value)
+            )
+            self.remove_button.on_click = remove_package
+
+        def SetSelected(self, selected: bool):
+            self.selected = selected
+            self.selected_checkbox.value = selected
+            border_width = 2 if selected else 1
+            border_color = stl.lead_color if selected else stl.text_color
+            self.border = ft.Border.all(border_width, border_color)
+            self.update()
 
     # NavigationBar locations columns
-    pack_column = ft.Column(
-        [pack, PackedInfo("123456789", "BookExample.jpg")],
+    select_all_button = gui.fButton("Selecionar Todos")
+    send_selected_button = gui.fButton("Enviar Selecionados")
+    send_selected_button.bgcolor = "green"
+    select_all_button_bottom = gui.fButton("Selecionar Todos")
+    send_selected_button_bottom = gui.fButton("Enviar Selecionados")
+    send_selected_button_bottom.bgcolor = "green"
+
+    top_pack_buttons = ft.Row(
+        [select_all_button, send_selected_button],
+        alignment=ft.MainAxisAlignment.CENTER,
+        visible=False,
     )
-    register_column = ft.Column([])
+    bottom_pack_buttons = ft.Row(
+        [select_all_button_bottom, send_selected_button_bottom],
+        alignment=ft.MainAxisAlignment.CENTER,
+        visible=False,
+    )
+
+    pack_column = ft.Column(
+        [
+            pack,
+            top_pack_buttons,
+            PackedInfo("123456789", "BookExample.jpg"),
+            bottom_pack_buttons,
+        ],
+        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    nothing_message = ft.Column(
+        [
+            ft.Text(
+                "Nada para cadastrar ainda.",
+                size=30,
+                color=stl.lead_color,
+                weight=ft.FontWeight.BOLD,
+            ),
+            ft.Text(
+                "Empacote as informações do livro na seção Empacotar para cadastrar livros.",
+                size=14,
+                color=stl.secondary_text_color,
+            ),
+        ]
+    )
+
+    register_column = ft.Column([nothing_message])
     logs_column = ft.Column([])
 
     # Functions
@@ -189,11 +252,13 @@ def main(page: ft.Page):
     def LoadGUI():
         page.appbar = appbar
         page.navigation_bar = navbar
+        page.vertical_alignment = ft.MainAxisAlignment.START
         page.clean()
         match navbar.selected_index:
             case 0:
                 page.add(pack_column)
             case 1:
+                page.vertical_alignment = ft.MainAxisAlignment.CENTER
                 page.add(register_column)
             case 2:
                 page.add(logs_column)
@@ -210,6 +275,28 @@ def main(page: ft.Page):
         show_less_button.visible = False
         page.update()
 
+    def SelectAllPackages(_):
+        all_selected = True
+        for control in pack_column.controls:
+            if isinstance(control, PackedInfo) and control.selected == False:
+                all_selected = False
+                control.SetSelected(True)
+        if all_selected:
+            for control in pack_column.controls:
+                if isinstance(control, PackedInfo):
+                    control.SetSelected(False)
+        page.update()
+
+    def UpdatePackButtons():
+        packages = [
+            control
+            for control in pack_column.controls
+            if isinstance(control, PackedInfo)
+        ]
+        top_pack_buttons.visible = bool(packages)
+        bottom_pack_buttons.visible = len(packages) > 3
+        page.update()
+
     # Functions assignment
     conifg_button.on_click = HandleConfigButton
 
@@ -220,6 +307,8 @@ def main(page: ft.Page):
     )
     show_more_button.on_click = ShowMoreInfo
     show_less_button.on_click = ShowLessInfo
+    select_all_button.on_click = SelectAllPackages
+    select_all_button_bottom.on_click = SelectAllPackages
 
     navbar.on_change = LoadGUI
 
@@ -233,6 +322,7 @@ def main(page: ft.Page):
 
     # The rest
     page.add(pack_column)
+    UpdatePackButtons()
 
 
 if __name__ == "__main__":
