@@ -150,4 +150,5 @@ cython_debug/
 .DS_Store
 
 # linucao
-.directory
+*/.directory
+note*

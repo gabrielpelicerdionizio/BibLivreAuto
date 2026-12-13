@@ -43,6 +43,14 @@ def read_configuration() -> Configuration:
     }
 
 
+def get_configurations() -> Configuration:
+    return read_configuration()
+
+
+def is_auto_register_enabled() -> bool:
+    return get_configurations()["auto_register"]
+
+
 def write_configuration(configuration: Configuration) -> None:
     with CONFIGURATION_PATH.open("w", encoding="utf-8") as configuration_file:
         json.dump(configuration, configuration_file, indent=4)

@@ -4,6 +4,7 @@ from fletutility import gui, user_settings
 from fletutility import style_colors as stl
 
 from . import configuration as configs
+from . import infosearch
 
 
 def main(page: ft.Page):
@@ -188,24 +189,33 @@ def main(page: ft.Page):
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
     )
 
+    nothing_title_text = ft.Text(
+        "Nada para cadastrar.",
+        size=30,
+        color=stl.lead_color,
+        weight=ft.FontWeight.BOLD,
+    )
+    nothing_description_text = ft.Text(
+        "Empacote as informações do livro na seção Empacotar para cadastrar livros.",
+        size=14,
+        color=stl.secondary_text_color,
+    )
     nothing_message = ft.Column(
         [
-            ft.Text(
-                "Nada para cadastrar ainda.",
-                size=30,
-                color=stl.lead_color,
-                weight=ft.FontWeight.BOLD,
-            ),
-            ft.Text(
-                "Empacote as informações do livro na seção Empacotar para cadastrar livros.",
-                size=14,
-                color=stl.secondary_text_color,
-            ),
+            nothing_title_text,
+            nothing_description_text,
         ]
     )
 
-    register_column = ft.Column([nothing_message])
+    test_search_button = gui.fButton("Clique para iniciar o teste")
+    register_column = ft.Column(
+        [nothing_message, test_search_button],
+        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        expand=True,
+    )
     logs_column = ft.Column([])
+    registration_active = False
+    test_index = 0
 
     # Functions
     def Log(
@@ -219,7 +229,7 @@ def main(page: ft.Page):
         if is_error:
             log_color = stl.attention_color
         if is_warning:
-            log_color = "orange"
+            log_color = stl.warning_color
         log_title = ft.Text(title, size=16, color=log_color, weight=ft.FontWeight.BOLD)
         log_text = ft.Text(text, color=stl.text_color)
 
@@ -249,7 +259,18 @@ def main(page: ft.Page):
             )
         )
 
-    def LoadGUI():
+    def UpdateNothingText():
+        if configs.is_auto_register_enabled():
+            nothing_title_text.value = "Cadastro automático está ligado"
+            nothing_description_text.value = (
+                "Os livros analisados serão cadastrados sem pedir.\n"
+                "Se não quiser isso, desative nas configurações."
+            )
+        else:
+            nothing_title_text.value = "Nada para cadastrar."
+            nothing_description_text.value = "Empacote as informações do livro na seção Empacotar para cadastrar livros."
+
+    def LoadGUI(_=None):
         page.appbar = appbar
         page.navigation_bar = navbar
         page.vertical_alignment = ft.MainAxisAlignment.START
@@ -258,7 +279,12 @@ def main(page: ft.Page):
             case 0:
                 page.add(pack_column)
             case 1:
-                page.vertical_alignment = ft.MainAxisAlignment.CENTER
+                UpdateNothingText()
+                page.vertical_alignment = (
+                    ft.MainAxisAlignment.START
+                    if registration_active
+                    else ft.MainAxisAlignment.CENTER
+                )
                 page.add(register_column)
             case 2:
                 page.add(logs_column)
@@ -297,6 +323,53 @@ def main(page: ft.Page):
         bottom_pack_buttons.visible = len(packages) > 3
         page.update()
 
+    async def HandleRegistrationDecision(
+        result: infosearch.SearchResult,
+        rejected: bool,
+    ):
+        nonlocal test_index
+        if rejected:
+            Log(
+                "Cancelamento",
+                f"O pacote {result['pack']} foi rejeitado",
+                is_warning=True,
+            )
+        else:
+            Log("Cadastro", f"O pacote {result['pack']} foi cadastrado.")
+
+        test_index += 1
+        await LoadNextTest()
+
+    async def LoadNextTest():
+        nonlocal registration_active
+        if test_index >= infosearch.TEMPORARY_TEST_COUNT:
+            registration_active = False
+            test_search_button.disabled = False
+            register_column.controls = [nothing_message, test_search_button]
+            if navbar.selected_index == 1:
+                page.vertical_alignment = ft.MainAxisAlignment.CENTER
+                page.update()
+            return
+
+        page.vertical_alignment = ft.MainAxisAlignment.CENTER
+        register_column.controls = [infosearch.loading_control()]
+        if navbar.selected_index == 1:
+            page.update()
+
+        result = await infosearch.run_temporary_test(test_index)
+        register_column.controls = [
+            infosearch.registration_view(result, HandleRegistrationDecision)
+        ]
+        if navbar.selected_index == 1:
+            page.update()
+
+    async def RunTemporarySearchTest(_):
+        nonlocal registration_active, test_index
+        registration_active = True
+        test_index = 0
+        test_search_button.disabled = True
+        await LoadNextTest()
+
     # Functions assignment
     conifg_button.on_click = HandleConfigButton
 
@@ -309,6 +382,7 @@ def main(page: ft.Page):
     show_less_button.on_click = ShowLessInfo
     select_all_button.on_click = SelectAllPackages
     select_all_button_bottom.on_click = SelectAllPackages
+    test_search_button.on_click = RunTemporarySearchTest
 
     navbar.on_change = LoadGUI
 
