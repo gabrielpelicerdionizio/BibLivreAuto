@@ -164,21 +164,17 @@ def registration_view(
         for label in REGISTER_FIELD_ORDER:
             if label not in values:
                 continue
-            accept_button = gui.fButton("Aceitar")
 
             def accept_one(_, field: str = label) -> None:
                 accept_field(field, values)
 
-            accept_button.on_click = accept_one
-            row_controls: list[ft.Control] = [
-                ft.Text(f"{label}: {values[label]}", color=stl.text_color),
-                accept_button,
-            ]
             suggestion_rows.append(
-                ft.Row(
-                    row_controls,
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    spacing=8,
+                ft.Container(
+                    content=ft.Text(
+                        f"{label}: {values[label]}",
+                        color=stl.text_color,
+                    ),
+                    on_click=accept_one,
                 )
             )
 
@@ -190,6 +186,12 @@ def registration_view(
                     accept_field(label, values)
 
         accept_all_button.on_click = accept_all
+
+        actions = [accept_all_button]
+        if retry_label is not None and on_retry is not None:
+            retry_button = gui.fButton(retry_label)
+            retry_button.on_click = lambda _: on_retry()
+            actions.append(retry_button)
 
         return ft.Container(
             content=ft.Column(
@@ -206,7 +208,7 @@ def registration_view(
                         expand=True,
                     ),
                     ft.Row(
-                        [accept_all_button],
+                        actions,
                         wrap=True,
                     ),
                 ],
@@ -220,8 +222,16 @@ def registration_view(
         )
 
     showing_isbn_results = result["search_type"] == "isbn"
-    left_content = ft.Column(expand=True)
-    left_panel = gui.fField(left_content, widt=650, heigt=450)
+    left_content = ft.Column(height=390)
+    acceptance_hint = ft.Text(
+        "Clique nos valores para aceitar individualmente",
+        color=stl.secondary_text_color,
+    )
+    left_panel_content = ft.Column(
+        [left_content, acceptance_hint],
+        spacing=0,
+    )
+    left_panel = gui.fField(left_panel_content, widt=650, heigt=450)
     left_panel.margin = 6
 
     def show_isbn_results() -> None:
@@ -248,17 +258,10 @@ def registration_view(
                 )
                 for provider, values in isbn_results.items()
             ]
-            left_content.controls = [
-                ft.Row(
-                    provider_panels,
-                    spacing=8,
-                    wrap=True,
-                    expand=True,
-                )
-            ]
+            left_content.controls = [ft.Row(provider_panels)]
 
             if result["search_type"] == "both":
-                back_button = gui.fButton("Voltar para resultados da imagem")
+                back_button = gui.fButton("Retornar resultados da imagem")
                 back_button.on_click = show_image_results
                 left_content.controls.append(back_button)
             return

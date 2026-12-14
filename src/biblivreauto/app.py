@@ -280,11 +280,7 @@ def main(page: ft.Page):
                 page.add(pack_column)
             case 1:
                 UpdateNothingText()
-                page.vertical_alignment = (
-                    ft.MainAxisAlignment.START
-                    if registration_active
-                    else ft.MainAxisAlignment.CENTER
-                )
+                page.vertical_alignment = ft.MainAxisAlignment.CENTER
                 page.add(register_column)
             case 2:
                 page.add(logs_column)
@@ -347,11 +343,9 @@ def main(page: ft.Page):
             test_search_button.disabled = False
             register_column.controls = [nothing_message, test_search_button]
             if navbar.selected_index == 1:
-                page.vertical_alignment = ft.MainAxisAlignment.CENTER
                 page.update()
             return
 
-        page.vertical_alignment = ft.MainAxisAlignment.CENTER
         register_column.controls = [infosearch.loading_control()]
         if navbar.selected_index == 1:
             page.update()
