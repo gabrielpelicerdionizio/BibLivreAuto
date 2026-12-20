@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "flet>=1.1.4",
+    "flet-color-pickers>=1.1.4",
     "flet-desktop>=1.1.4",
 ]
 

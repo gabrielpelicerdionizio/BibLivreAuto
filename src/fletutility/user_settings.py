@@ -3,6 +3,7 @@ import os
 import re
 
 import flet as ft
+from flet_color_pickers import HueRingPicker
 
 from . import style_colors as stl
 
@@ -126,7 +127,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
     )
     body_text = ft.Text("Cool text", size=13, color=stl.text_color)
     field_description = ft.Text(
-        "Field description preview",
+        "Cool secondary text color",
         size=12,
         color=stl.secondary_text_color,
     )
@@ -142,9 +143,14 @@ def build_app_preview(color_targets=None) -> ft.Container:
         border_radius=6,
     )
     attention_text = ft.Text(
-        "Attention message",
+        "Uncool attention message",
         size=12,
         color=stl.attention_color,
+    )
+    secondary_attention_text = ft.Text(
+        "Chamative secondary attention message",
+        size=12,
+        color=stl.secondary_attention_color,
     )
     preview_inner_card = ft.Container(
         content=ft.Column(
@@ -157,6 +163,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
                     spacing=10,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
+                secondary_attention_text,
             ],
             spacing=8,
         ),
@@ -171,6 +178,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
     track("button_text_color", sample_button.content, "color")
     track("secondary_text_color", field_description, "color")
     track("attention_color", attention_text, "color")
+    track("secondary_attention_color", secondary_attention_text, "color")
     track("field_color", preview_inner_card, "bgcolor")
     if color_targets is not None:
         color_targets.setdefault("text_color", []).append(
@@ -267,6 +275,7 @@ def SettingsView(
         "text_color": stl.text_color,
         "field_color": stl.field_color,
         "attention_color": stl.attention_color,
+        "secondary_attention_color": stl.secondary_attention_color,
         "app_bar_color": stl.app_bar_color,
         "overlay_color": stl.overlay_color,
         "button_text_color": stl.button_text_color,
@@ -393,81 +402,29 @@ def SettingsView(
         if not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
             color = original_color
         color = color.upper()
-        red, green, blue = (int(color[index : index + 2], 16) for index in (1, 3, 5))
-        red_value = ft.Text(str(red), width=34, text_align=ft.TextAlign.RIGHT)
-        green_value = ft.Text(str(green), width=34, text_align=ft.TextAlign.RIGHT)
-        blue_value = ft.Text(str(blue), width=34, text_align=ft.TextAlign.RIGHT)
-        picker_swatch = ft.Container(
-            width=48,
-            height=36,
-            bgcolor=color,
-            border=ft.Border.all(1, stl.text_color),
-            border_radius=6,
-        )
-        hex_field = ft.TextField(
-            value=color,
-            label="HEX color",
-            dense=True,
-            text_style=ft.TextStyle(
-                color=stl.text_color, size=13, font_family="monospace"
-            ),
-            cursor_color=stl.lead_color,
-        )
+        new_color = original_color
+        dialog_preview_targets = {}
+        dialog_preview = build_app_preview(dialog_preview_targets)
+        for preview_color_key, preview_color in colors.items():
+            for update_target in dialog_preview_targets.get(preview_color_key, []):
+                update_target(preview_color)
 
         def display_color(updated_color):
-            hex_field.value = updated_color
-            hex_field.error_text = None
-            picker_swatch.bgcolor = updated_color
+            updated_color = updated_color.upper()
+            for update_target in dialog_preview_targets.get(color_key, []):
+                update_target(updated_color)
             apply_preview_color(color_key, updated_color)
 
-        def update_from_rgb(_):
-            values = (
-                round(red_slider.value),
-                round(green_slider.value),
-                round(blue_slider.value),
-            )
-            red_value.value, green_value.value, blue_value.value = map(str, values)
-            display_color("#{0:02X}{1:02X}{2:02X}".format(*values))
+        def update_from_picker(event):
+            nonlocal new_color
+            display_color(event.data)
+            new_color = event.data.upper()[0] + event.data.upper()[3:]
 
-        def update_from_hex(_):
-            entered_color = (hex_field.value or "").strip()
-            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", entered_color):
-                hex_field.error_text = "Enter a HEX color in #RRGGBB format"
-                page.update()
-                return
-
-            entered_color = entered_color.upper()
-            values = tuple(
-                int(entered_color[index : index + 2], 16) for index in (1, 3, 5)
-            )
-            red_slider.value, green_slider.value, blue_slider.value = values
-            red_value.value, green_value.value, blue_value.value = map(str, values)
-            display_color(entered_color)
-
-        hex_field.on_change = update_from_hex
-        red_slider = ft.Slider(
-            min=0,
-            max=255,
-            divisions=255,
-            value=red,
-            active_color=stl.lead_color,
-            on_change=update_from_rgb,
-        )
-        green_slider = ft.Slider(
-            min=0,
-            max=255,
-            divisions=255,
-            value=green,
-            active_color=stl.lead_color,
-            on_change=update_from_rgb,
-        )
-        blue_slider = ft.Slider(
-            min=0,
-            max=255,
-            divisions=255,
-            value=blue,
-            active_color=stl.lead_color,
-            on_change=update_from_rgb,
+        hue_picker = HueRingPicker(
+            color=color,
+            hue_ring_stroke_width=20,
+            picker_area_border_radius=ft.BorderRadius.all(5),
+            on_color_change=update_from_picker,
         )
 
         def cancel_picker(_):
@@ -476,59 +433,38 @@ def SettingsView(
             page.update()
 
         def apply_picker(_):
-            picked_color = (hex_field.value or "").strip()
-            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", picked_color):
-                hex_field.error_text = "Enter a HEX color in #RRGGBB format"
-                page.update()
-                return
-
-            picked_color = picked_color.upper()
-            color_field.value = picked_color
+            nonlocal new_color
+            color_field.value = new_color
             color_field.error_text = None
-            color_swatches[color_key].bgcolor = picked_color
-            apply_preview_color(color_key, picked_color)
+            color_swatches[color_key].bgcolor = new_color
+            apply_preview_color(color_key, new_color)
             page.pop_dialog()
             page.update()
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=stl.field_color,
             title=ft.Text(
                 f"Pick {color_key.replace('_', ' ').title()}",
                 color=stl.lead_color,
+                weight=ft.FontWeight.BOLD,
             ),
             content=ft.Container(
                 width=420,
                 content=ft.Column(
                     [
-                        ft.Row(
-                            [picker_swatch, hex_field],
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        ),
-                        ft.Row(
-                            [ft.Text("Red", width=48), red_slider, red_value],
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        ),
-                        ft.Row(
-                            [
-                                ft.Text("Green", width=48),
-                                green_slider,
-                                green_value,
-                            ],
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        ),
-                        ft.Row(
-                            [ft.Text("Blue", width=48), blue_slider, blue_value],
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        ),
+                        dialog_preview,
+                        hue_picker,
                     ],
                     tight=True,
                     spacing=8,
                 ),
             ),
             actions=[
-                ft.TextButton(
+                ft.Button(
                     "Cancel",
-                    style=ft.ButtonStyle(color=stl.secondary_text_color),
+                    bgcolor=stl.attention_color,
+                    color=stl.button_text_color,
                     on_click=cancel_picker,
                 ),
                 ft.Button(
@@ -548,37 +484,31 @@ def SettingsView(
         ("text_color", "Text & Borders color"),
         ("field_color", "Fields Color"),
         ("attention_color", "Attention Color"),
+        ("secondary_attention_color", "Secondary Attention Color"),
         ("app_bar_color", "AppBar & Footer color"),
         ("overlay_color", "Overlay Color"),
         ("button_text_color", "Button Text Color"),
         ("secondary_text_color", "Secondary Text Color"),
     ]
     simple_colors_container = ft.Container(
-        content=ft.Column(
+        ft.Row(
             [
-                ft.Row(
-                    [
-                        build_color_tile(
-                            label,
-                            colors[color_key],
-                            color_key=color_key,
-                            on_submit=apply_preview_color,
-                            on_pick=lambda event, key=color_key: open_color_picker(
-                                key, event
-                            ),
-                            field_registry=color_fields,
-                            swatch_registry=color_swatches,
-                        )
-                        for color_key, label in color_specs
-                    ],
-                    wrap=True,
-                    spacing=0,
-                    run_spacing=10,
-                    alignment=ft.MainAxisAlignment.SPACE_EVENLY,
-                    expand=True,
-                ),
+                build_color_tile(
+                    label,
+                    colors[color_key],
+                    color_key=color_key,
+                    on_submit=apply_preview_color,
+                    on_pick=lambda event, key=color_key: open_color_picker(key, event),
+                    field_registry=color_fields,
+                    swatch_registry=color_swatches,
+                )
+                for color_key, label in color_specs
             ],
-            spacing=10,
+            wrap=True,
+            spacing=12,
+            run_spacing=12,
+            alignment=ft.MainAxisAlignment.SPACE_AROUND,
+            expand=True,
         ),
         width=720,
         visible=True,

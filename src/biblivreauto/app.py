@@ -1,3 +1,7 @@
+import json
+from pathlib import Path
+from typing import Literal, TypedDict
+
 import flet as ft
 
 from fletutility import gui, user_settings
@@ -5,6 +9,50 @@ from fletutility import style_colors as stl
 
 from . import configuration as configs
 from . import infosearch
+
+
+class LogEntry(TypedDict):
+    title: str
+    text: str
+    rank: Literal["info", "warning", "error"]
+
+
+LOGS_PATH = Path(__file__).with_name("logs.json")
+
+
+def load_logs() -> list[LogEntry]:
+    try:
+        with LOGS_PATH.open(encoding="utf-8") as logs_file:
+            data = json.load(logs_file)
+    except FileNotFoundError:
+        return []
+
+    if not isinstance(data, list):
+        raise TypeError("Log file must contain a JSON array.")
+
+    logs: list[LogEntry] = []
+    for entry in data:
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("title"), str)
+            or not isinstance(entry.get("text"), str)
+            or entry.get("rank") not in {"info", "warning", "error"}
+        ):
+            raise TypeError("Log entries must contain a title, text, and valid rank.")
+        logs.append(
+            {
+                "title": entry["title"],
+                "text": entry["text"],
+                "rank": entry["rank"],
+            }
+        )
+    return logs
+
+
+def save_logs(logs: list[LogEntry]) -> None:
+    with LOGS_PATH.open("w", encoding="utf-8") as logs_file:
+        json.dump(logs, logs_file, indent=4, ensure_ascii=False)
+        logs_file.write("\n")
 
 
 def main(page: ft.Page):
@@ -87,7 +135,8 @@ def main(page: ft.Page):
 
     isbnandaddxbutton = ft.Row([isbn_textfield, add_X_button])
 
-    image_col = ft.Column(ft.Image(src="BookExample.jpg"))  # type: ignore
+    image_col = ft.Column()  # type: ignore
+    image_paths: list[str] = []
 
     add_image_button = gui.fButton("Adicionar Imagem", icon=ft.Icons.IMAGE)
 
@@ -126,8 +175,7 @@ def main(page: ft.Page):
                 )
             if self.image_path:
                 infos_column.controls.append(ft.Image(self.image_path))
-
-                final_isbn_edit_checkbox_row.controls.append(self.selected_checkbox)
+            final_isbn_edit_checkbox_row.controls.append(self.selected_checkbox)
 
             infos_column.controls.append(
                 ft.Row(
@@ -142,8 +190,8 @@ def main(page: ft.Page):
                 self.SetSelected(not self.selected)
 
             def remove_package(_):
-                if self in pack_column.controls:
-                    pack_column.controls.remove(self)
+                if self in packed_info_column.controls:
+                    packed_info_column.controls.remove(self)
                     UpdatePackButtons()
 
             self.on_click = handle_click
@@ -179,11 +227,13 @@ def main(page: ft.Page):
         visible=False,
     )
 
+    packed_info_column = ft.Column()
+
     pack_column = ft.Column(
         [
             pack,
             top_pack_buttons,
-            PackedInfo("123456789", "BookExample.jpg"),
+            packed_info_column,
             bottom_pack_buttons,
         ],
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -214,24 +264,75 @@ def main(page: ft.Page):
         expand=True,
     )
     logs_column = ft.Column([])
+    saved_logs = load_logs()
     registration_active = False
     test_index = 0
 
     # Functions
+    async def PickImage(_):
+        accepted_types = ["jpg", "jpeg", "png", "HEIC", "HEIF"]
+        file_picker = ft.FilePicker()
+
+        files = await file_picker.pick_files(
+            "Envie imagens de fichas catalográficas",
+            allowed_extensions=accepted_types,
+            allow_multiple=True,
+        )
+
+        if files:
+            image_paths[:] = [file.path for file in files if file and file.path]
+            image_col.controls = [ft.Image(path) for path in image_paths]
+            muliple_images = len(image_paths) > 1
+            isbn_textfield.disabled = muliple_images
+            isbn_textfield.color = (
+                stl.secondary_text_color if muliple_images else stl.text_color
+            )
+            page.update()
+
     def Log(
         title: str,
         text,
         is_error: bool = False,
         is_warning: bool = False,
         col=logs_column,
+        persist: bool = True,
+        entry: LogEntry | None = None,
     ):
-        log_color = stl.lead_color
+        rank: Literal["info", "warning", "error"] = "info"
         if is_error:
-            log_color = stl.attention_color
+            rank = "error"
         if is_warning:
-            log_color = stl.warning_color
-        log_title = ft.Text(title, size=16, color=log_color, weight=ft.FontWeight.BOLD)
-        log_text = ft.Text(text, color=stl.text_color)
+            rank = "warning"
+
+        log_entry: LogEntry = entry or {
+            "title": title,
+            "text": str(text),
+            "rank": rank,
+        }
+        if persist and col is logs_column:
+            saved_logs.append(log_entry)
+            try:
+                save_logs(saved_logs)
+            except OSError as error:
+                page.show_dialog(
+                    ft.SnackBar(
+                        content=ft.Text(
+                            f"Não foi possível salvar o registro: {error}",
+                            color=stl.button_text_color,
+                        ),
+                        bgcolor=stl.attention_color,
+                    )
+                )
+
+        log_color = stl.lead_color
+        if log_entry["rank"] == "error":
+            log_color = stl.attention_color
+        if log_entry["rank"] == "warning":
+            log_color = stl.secondary_attention_color
+        log_title = ft.Text(
+            log_entry["title"], size=16, color=log_color, weight=ft.FontWeight.BOLD
+        )
+        log_text = ft.Text(log_entry["text"], color=stl.text_color)
 
         log_dispense = gui.fButton("Dispensar")
         log_dispense.align = ft.Alignment.BOTTOM_RIGHT
@@ -239,10 +340,43 @@ def main(page: ft.Page):
         log_field = gui.fField(ft.Column([log_title, log_text, log_dispense]), widt=500)
 
         def _dispense():
+            saved_index = next(
+                (
+                    index
+                    for index, saved_entry in enumerate(saved_logs)
+                    if saved_entry is log_entry
+                ),
+                None,
+            )
+            if saved_index is not None:
+                saved_logs.pop(saved_index)
+                try:
+                    save_logs(saved_logs)
+                except OSError as error:
+                    saved_logs.insert(saved_index, log_entry)
+                    page.show_dialog(
+                        ft.SnackBar(
+                            content=ft.Text(
+                                f"Não foi possível atualizar os registros: {error}",
+                                color=stl.button_text_color,
+                            ),
+                            bgcolor=stl.attention_color,
+                        )
+                    )
+                    return
             col.controls.remove(log_field)
 
         log_dispense.on_click = _dispense
         col.controls.append(log_field)
+
+    for saved_entry in saved_logs:
+        Log(
+            saved_entry["title"],
+            saved_entry["text"],
+            col=logs_column,
+            persist=False,
+            entry=saved_entry,
+        )
 
     def AddXToATextFieldAlsoKnowAsTheMostElaboratedcommaUsefullAndDescriptiveFuncitonToEverExists(
         TheTextFieldToInsertAXOn,
@@ -299,12 +433,12 @@ def main(page: ft.Page):
 
     def SelectAllPackages(_):
         all_selected = True
-        for control in pack_column.controls:
+        for control in packed_info_column.controls:
             if isinstance(control, PackedInfo) and control.selected == False:
                 all_selected = False
                 control.SetSelected(True)
         if all_selected:
-            for control in pack_column.controls:
+            for control in packed_info_column.controls:
                 if isinstance(control, PackedInfo):
                     control.SetSelected(False)
         page.update()
@@ -312,12 +446,72 @@ def main(page: ft.Page):
     def UpdatePackButtons():
         packages = [
             control
-            for control in pack_column.controls
+            for control in packed_info_column.controls
             if isinstance(control, PackedInfo)
         ]
         top_pack_buttons.visible = bool(packages)
         bottom_pack_buttons.visible = len(packages) > 3
         page.update()
+
+    def HandlePackInfo(_):
+        isbn = (isbn_textfield.value or "").strip()
+
+        if not image_paths and not isbn:
+            gui.fSnackBar(
+                page,
+                "Coloque imagens ou ISBN antes de empacotar as informações",
+                ft.Icon(ft.Icons.WARNING_AMBER),
+            )
+            return
+
+        def is_valid_isbn(value: str = isbn) -> bool:
+            cleaned = value.replace("-", "").replace(" ", "").upper()
+
+            if len(cleaned) == 10:
+                if not cleaned[:9].isdigit():
+                    return False
+                if cleaned[9] not in "0123456789X":
+                    return False
+
+                total = sum((10 - i) * int(ch) for i, ch in enumerate(cleaned[:9]))
+                check = 10 if cleaned[9] == "X" else int(cleaned[9])
+                return (total + check) % 11 == 0
+
+            if len(cleaned) == 13 and cleaned.isdigit():
+                total = sum(
+                    int(ch) * (1 if i % 2 == 0 else 3)
+                    for i, ch in enumerate(cleaned[:12])
+                )
+                check = (10 - (total % 10)) % 10
+                return check == int(cleaned[12])
+
+            return False
+
+        if not is_valid_isbn() and not isbn_textfield.disabled and isbn:
+            gui.fSnackBar(
+                page,
+                "O ISBN não está correto. Verifique se digitou certo.",
+                ft.Icon(ft.Icons.WARNING_AMBER),
+            )
+            return
+        if len(image_paths) > 1:
+            packed_info_column.controls.extend(
+                PackedInfo(image_path=image_path) for image_path in image_paths
+            )
+        else:
+            packed_info_column.controls.append(
+                PackedInfo(
+                    isbn=isbn or None,
+                    image_path=image_paths[0] if image_paths else None,
+                )
+            )
+
+        isbn_textfield.value = ""
+        image_paths.clear()
+        image_col.controls.clear()
+        isbn_textfield.disabled = False
+        isbn_textfield.color = stl.text_color
+        UpdatePackButtons()
 
     async def HandleRegistrationDecision(
         result: infosearch.SearchResult,
@@ -377,6 +571,8 @@ def main(page: ft.Page):
     select_all_button.on_click = SelectAllPackages
     select_all_button_bottom.on_click = SelectAllPackages
     test_search_button.on_click = RunTemporarySearchTest
+    add_image_button.on_click = PickImage
+    pack_info_button.on_click = HandlePackInfo
 
     navbar.on_change = LoadGUI
 

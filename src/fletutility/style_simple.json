@@ -1,10 +1,11 @@
 {
     "lead_color": "#6967C3",
-    "background_color": "#000041",
-    "text_color": "#FFFFFF",
-    "field_color": "#211134",
-    "attention_color": "#DD0000",
     "app_bar_color": "#DFEEF5",
+    "field_color": "#211134",
+    "text_color": "#FFFFFF",
+    "background_color": "#000041",
+    "attention_color": "#DD0000",
+    "secondary_attention_color": "#FFA500",
     "overlay_color": "#E6D9F0",
     "button_text_color": "#FFFFFF",
     "secondary_text_color": "#CCCCCC"

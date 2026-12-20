@@ -118,3 +118,12 @@ def fCheckBox():
             ft.ControlState.SELECTED: stl.lead_color,
         },
     )
+
+
+def fSnackBar(page: ft.Page, message: str, content, is_warning: bool = True):
+    snack_bar = ft.SnackBar(
+        bgcolor=stl.attention_color,
+        content=ft.Row([content, ft.Text(message, color=stl.button_text_color)]),
+        duration=3500,
+    )
+    page.show_dialog(snack_bar)
