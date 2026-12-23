@@ -1,11 +1,16 @@
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from typing import Literal, TypedDict
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 import flet as ft
 
 from fletutility import gui
 from fletutility import style_colors as stl
+
+from . import geminiapicall
 
 SearchType = Literal["image", "isbn", "both"]
 
@@ -22,7 +27,7 @@ class SearchResult(SearchTest):
     search_type: SearchType
 
 
-DecisionHandler = Callable[[SearchResult, bool], Awaitable[None]]
+DecisionHandler = Callable[[SearchResult, bool, dict[str, str]], Awaitable[None]]
 
 
 _TEST_RESULTS: tuple[SearchTest, ...] = (
@@ -139,6 +144,163 @@ async def run_temporary_test(test_index: int) -> SearchResult:
     await asyncio.sleep(3)
     test = _TEST_RESULTS[test_index]
     return {**test, "search_type": identify_search_type(test)}
+
+
+def _request_json(url: str) -> dict:
+    request = Request(url, headers={"User-Agent": "BibLivreAuto/0.1"})
+    with urlopen(request, timeout=15) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"Expected a JSON object from {url}.")
+    return payload
+
+
+async def _fetch_json(url: str) -> tuple[dict | None, str | None]:
+    try:
+        return await asyncio.to_thread(_request_json, url), None
+    except (
+        OSError,
+        TimeoutError,
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        ValueError,
+    ) as error:
+        return None, str(error)
+
+
+def _string_value(value: object) -> str | None:
+    if isinstance(value, str):
+        return value.strip() or None
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, list):
+        values = [text for item in value if (text := _string_value(item))]
+        return ", ".join(values) or None
+    return None
+
+
+def _openlibrary_fields(payload: dict, isbn: str) -> dict[str, str]:
+    authors = _string_value(payload.get("by_statement"))
+    if not authors:
+        authors = _string_value(payload.get("authors"))
+
+    fields: dict[str, str] = {"ISBN": isbn}
+    for label, value in (
+        ("Título", payload.get("title") or payload.get("full_title")),
+        ("Autor", authors),
+        ("Editora", payload.get("publishers")),
+        ("Ano", payload.get("publish_date")),
+    ):
+        text = _string_value(value)
+        if text:
+            fields[label] = text
+    return fields
+
+
+def _brasilapi_fields(payload: dict, isbn: str) -> dict[str, str]:
+    fields: dict[str, str] = {"ISBN": _string_value(payload.get("isbn")) or isbn}
+    for label, value in (
+        ("Título", payload.get("title")),
+        ("Autor", payload.get("authors")),
+        ("Editora", payload.get("publisher")),
+        ("Ano", payload.get("year")),
+    ):
+        text = _string_value(value)
+        if text:
+            fields[label] = text
+    return fields
+
+
+async def search_by_isbn(isbn: str) -> SearchResult:
+    normalized_isbn = isbn.strip().replace("-", "").replace(" ", "").upper()
+    if not normalized_isbn:
+        raise ValueError("ISBN cannot be empty.")
+
+    encoded_isbn = quote(normalized_isbn, safe="")
+    urls = {
+        "Open Library": f"https://openlibrary.org/isbn/{encoded_isbn}.json",
+        "BrasilAPI": f"https://brasilapi.com.br/api/isbn/v1/{encoded_isbn}",
+    }
+    responses = await asyncio.gather(*(_fetch_json(url) for url in urls.values()))
+
+    isbn_results: dict[str, dict[str, str]] = {}
+    failures: list[str] = []
+    for (provider, _), (payload, error) in zip(urls.items(), responses, strict=True):
+        if payload is None:
+            failures.append(f"{provider}: {error}")
+        elif provider == "Open Library":
+            isbn_results[provider] = _openlibrary_fields(payload, normalized_isbn)
+        else:
+            isbn_results[provider] = _brasilapi_fields(payload, normalized_isbn)
+
+    if not isbn_results:
+        details = "; ".join(failures)
+        raise LookupError(f"Could not find ISBN information. {details}")
+
+    title = next(
+        (
+            fields["Título"]
+            for fields in isbn_results.values()
+            if fields.get("Título")
+        ),
+        normalized_isbn,
+    )
+    return {
+        "pack": title,
+        "isbn": normalized_isbn,
+        "image_path": None,
+        "image_fields": None,
+        "isbn_results": isbn_results,
+        "search_type": "isbn",
+    }
+
+
+def preferred_isbn_fields(result: SearchResult) -> dict[str, str]:
+    fields = (result["image_fields"] or {}).copy()
+    provider_results = result["isbn_results"]
+    if provider_results:
+        _, provider_fields = max(
+            provider_results.items(),
+            key=lambda item: (len(item[1]), item[0] == "BrasilAPI"),
+        )
+        fields.update(provider_fields)
+    if not fields:
+        raise ValueError("Search results must include book information.")
+    return fields
+
+
+async def search_by_image(
+    image_path: str,
+    isbn: str | None = None,
+) -> SearchResult:
+    image_fields = await geminiapicall.extract_book_fields(image_path)
+    normalized_isbn = (
+        isbn.strip().replace("-", "").replace(" ", "").upper() if isbn else ""
+    )
+
+    isbn_results = None
+    if normalized_isbn:
+        image_fields["ISBN"] = normalized_isbn
+        isbn_result = await search_by_isbn(normalized_isbn)
+        isbn_results = isbn_result["isbn_results"]
+
+    title = image_fields.get("Título") or normalized_isbn or image_path
+    return {
+        "pack": title,
+        "isbn": normalized_isbn or image_fields.get("ISBN", ""),
+        "image_path": image_path,
+        "image_fields": image_fields,
+        "isbn_results": isbn_results,
+        "search_type": "both" if isbn_results else "image",
+    }
+
+
+async def search_package(isbn: str | None, image_path: str | None) -> SearchResult:
+    if image_path:
+        return await search_by_image(image_path, isbn)
+    if isbn:
+        return await search_by_isbn(isbn)
+    raise ValueError("A package must include an image or ISBN.")
 
 
 def registration_view(
@@ -301,7 +463,11 @@ def registration_view(
         submitted = True
         reject_button.disabled = True
         register_button.disabled = True
-        await on_decision(result, rejected)
+        values = {
+            label: fields[label].value or ""
+            for label in REGISTER_FIELD_ORDER
+        }
+        await on_decision(result, rejected, values)
 
     async def reject_package(_):
         await submit_registration(rejected=True)

@@ -1,3 +1,4 @@
+import asyncio
 import json
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -267,6 +268,9 @@ def main(page: ft.Page):
     saved_logs = load_logs()
     registration_active = False
     test_index = 0
+    registration_queue: list[infosearch.SearchResult] = []
+    registration_queue_index = 0
+    registration_auto_register = False
 
     # Functions
     async def PickImage(_):
@@ -453,6 +457,146 @@ def main(page: ft.Page):
         bottom_pack_buttons.visible = len(packages) > 3
         page.update()
 
+    def LogRegistrationDecision(
+        result: infosearch.SearchResult,
+        rejected: bool,
+        values: dict[str, str],
+    ):
+        if rejected:
+            Log(
+                "Cancelamento",
+                f"O pacote {result['pack']} foi rejeitado",
+                is_warning=True,
+            )
+            return
+
+        registration_log = "\n".join(
+            [
+                "Livro registrado:",
+                f"Nome: {values.get('Título', '')}",
+                f"Autor: {values.get('Autor', '')}",
+                f"CDD: {values.get('CDD', '')}",
+                f"Editora: {values.get('Editora', '')}",
+                f"Ano: {values.get('Ano', '')}",
+                f"ISBN: {values.get('ISBN', '')}",
+            ]
+        )
+        Log("Cadastro", registration_log)
+
+    async def HandleQueuedRegistrationDecision(
+        result: infosearch.SearchResult,
+        rejected: bool,
+        values: dict[str, str],
+    ):
+        nonlocal registration_queue_index
+        LogRegistrationDecision(result, rejected, values)
+        registration_queue_index += 1
+        await LoadNextRegistration()
+
+    async def LoadNextRegistration():
+        nonlocal registration_active, registration_queue_index
+        while registration_queue_index < len(registration_queue):
+            result = registration_queue[registration_queue_index]
+            if registration_auto_register:
+                LogRegistrationDecision(
+                    result,
+                    rejected=False,
+                    values=infosearch.preferred_isbn_fields(result),
+                )
+                registration_queue_index += 1
+                continue
+
+            register_column.controls = [
+                infosearch.registration_view(result, HandleQueuedRegistrationDecision)
+            ]
+            if navbar.selected_index == 1:
+                page.update()
+            return
+
+        registration_active = False
+        register_column.controls = [nothing_message, test_search_button]
+        if navbar.selected_index == 1:
+            page.update()
+
+    async def SendSelectedPackages(_):
+        nonlocal registration_active, registration_auto_register
+        nonlocal registration_queue, registration_queue_index
+
+        selected_packages = [
+            control
+            for control in packed_info_column.controls
+            if isinstance(control, PackedInfo) and control.selected
+        ]
+        if not selected_packages:
+            gui.fSnackBar(
+                page,
+                "Selecione ao menos um pacote para enviar",
+                ft.Icon(ft.Icons.WARNING_AMBER),
+            )
+            return
+
+        for package in selected_packages:
+            packed_info_column.controls.remove(package)
+        UpdatePackButtons()
+
+        registration_queue = []
+        registration_queue_index = 0
+        registration_auto_register = configs.is_auto_register_enabled()
+        registration_active = True
+        register_column.controls = [infosearch.loading_control()]
+        navbar.selected_index = 1
+        LoadGUI()
+        page.update()
+
+        if registration_auto_register:
+            status = "As informações estão sendo pesquisadas e sendo cadastradas"
+        else:
+            status = (
+                "As informações estão sendo pesquisadas e esperando para serem aceitas"
+            )
+        gui.fSnackBar(page, status, ft.Icon(ft.Icons.INFO_OUTLINE), is_warning=False)
+
+        lookups = await asyncio.gather(
+            *(
+                infosearch.search_package(package.isbn, package.image_path)
+                for package in selected_packages
+            ),
+            return_exceptions=True,
+        )
+        failed_packages = []
+        failure_messages = []
+        for package, lookup in zip(selected_packages, lookups, strict=True):
+            if isinstance(lookup, BaseException):
+                if not isinstance(lookup, Exception):
+                    raise lookup
+                failed_packages.append(package)
+                label = package.isbn or package.image_path or "Pacote"
+                failure_messages.append(f"{label}: {lookup}")
+            else:
+                registration_queue.append(lookup)
+
+        for package in failed_packages:
+            package.selected = False
+            package.selected_checkbox.value = False
+            package.border = ft.Border.all(1, stl.text_color)
+        packed_info_column.controls.extend(failed_packages)
+        UpdatePackButtons()
+
+        if failure_messages:
+            gui.fSnackBar(
+                page,
+                "Não foi possível pesquisar: " + "; ".join(failure_messages),
+                ft.Icon(ft.Icons.WARNING_AMBER),
+            )
+
+        if registration_queue:
+            await LoadNextRegistration()
+        else:
+            registration_active = False
+            register_column.controls = [nothing_message, test_search_button]
+            if navbar.selected_index == 1:
+                page.update()
+
     def HandlePackInfo(_):
         isbn = (isbn_textfield.value or "").strip()
 
@@ -516,17 +660,10 @@ def main(page: ft.Page):
     async def HandleRegistrationDecision(
         result: infosearch.SearchResult,
         rejected: bool,
+        values: dict[str, str],
     ):
         nonlocal test_index
-        if rejected:
-            Log(
-                "Cancelamento",
-                f"O pacote {result['pack']} foi rejeitado",
-                is_warning=True,
-            )
-        else:
-            Log("Cadastro", f"O pacote {result['pack']} foi cadastrado.")
-
+        LogRegistrationDecision(result, rejected, values)
         test_index += 1
         await LoadNextTest()
 
@@ -570,6 +707,8 @@ def main(page: ft.Page):
     show_less_button.on_click = ShowLessInfo
     select_all_button.on_click = SelectAllPackages
     select_all_button_bottom.on_click = SelectAllPackages
+    send_selected_button.on_click = SendSelectedPackages
+    send_selected_button_bottom.on_click = SendSelectedPackages
     test_search_button.on_click = RunTemporarySearchTest
     add_image_button.on_click = PickImage
     pack_info_button.on_click = HandlePackInfo
