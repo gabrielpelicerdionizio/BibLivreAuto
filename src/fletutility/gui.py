@@ -120,9 +120,9 @@ def fCheckBox():
     )
 
 
-def fSnackBar(page: ft.Page, message: str, content, is_warning: bool = True):
+def fSnackBar(page: ft.Page, message: str, content, is_warning: bool = False):
     snack_bar = ft.SnackBar(
-        bgcolor=stl.attention_color,
+        bgcolor=stl.attention_color if is_warning else stl.confirmation_color,
         content=ft.Row([content, ft.Text(message, color=stl.button_text_color)]),
         duration=3500,
     )

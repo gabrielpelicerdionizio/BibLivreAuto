@@ -147,6 +147,11 @@ def build_app_preview(color_targets=None) -> ft.Container:
         size=12,
         color=stl.attention_color,
     )
+    confirmation_text = ft.Text(
+        "Confirmation message",
+        size=12,
+        color=stl.confirmation_color,
+    )
     secondary_attention_text = ft.Text(
         "Chamative secondary attention message",
         size=12,
@@ -163,6 +168,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
                     spacing=10,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
+                confirmation_text,
                 secondary_attention_text,
             ],
             spacing=8,
@@ -178,6 +184,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
     track("button_text_color", sample_button.content, "color")
     track("secondary_text_color", field_description, "color")
     track("attention_color", attention_text, "color")
+    track("confirmation_color", confirmation_text, "color")
     track("secondary_attention_color", secondary_attention_text, "color")
     track("field_color", preview_inner_card, "bgcolor")
     if color_targets is not None:
@@ -275,6 +282,7 @@ def SettingsView(
         "text_color": stl.text_color,
         "field_color": stl.field_color,
         "attention_color": stl.attention_color,
+        "confirmation_color": stl.confirmation_color,
         "secondary_attention_color": stl.secondary_attention_color,
         "app_bar_color": stl.app_bar_color,
         "overlay_color": stl.overlay_color,
@@ -484,6 +492,7 @@ def SettingsView(
         ("text_color", "Text & Borders color"),
         ("field_color", "Fields Color"),
         ("attention_color", "Attention Color"),
+        ("confirmation_color", "Confirmation Color"),
         ("secondary_attention_color", "Secondary Attention Color"),
         ("app_bar_color", "AppBar & Footer color"),
         ("overlay_color", "Overlay Color"),

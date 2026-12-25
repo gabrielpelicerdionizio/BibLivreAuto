@@ -11,6 +11,7 @@ dependencies = [
     "flet>=1.1.4",
     "flet-color-pickers>=1.1.4",
     "flet-desktop>=1.1.4",
+    "playwright>=1.66.1",
 ]
 
 [project.scripts]

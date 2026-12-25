@@ -8,6 +8,7 @@ _COLOR_DEFAULTS = {
     "text_color": "#FFFFFF",
     "background_color": "#000041",
     "attention_color": "#DD0000",
+    "confirmation_color": "#4CAF50",
     "secondary_attention_color": "#FFA500",
     "overlay_color": "#E6D9F0",
     "button_text_color": "#FFFFFF",
@@ -22,6 +23,7 @@ field_color: str = _COLOR_DEFAULTS["field_color"]
 text_color: str = _COLOR_DEFAULTS["text_color"]
 background_color: str = _COLOR_DEFAULTS["background_color"]
 attention_color: str = _COLOR_DEFAULTS["attention_color"]
+confirmation_color: str = _COLOR_DEFAULTS["confirmation_color"]
 secondary_attention_color: str = _COLOR_DEFAULTS["secondary_attention_color"]
 overlay_color: str = _COLOR_DEFAULTS["overlay_color"]
 button_text_color: str = _COLOR_DEFAULTS["button_text_color"]

@@ -389,6 +389,7 @@ def main(page: ft.Page):
 
     def HandleConfigButton(_):
         page.clean()
+        page.vertical_alignment = ft.MainAxisAlignment.START
         page.add(
             user_settings.SettingsView(
                 page,
@@ -532,6 +533,7 @@ def main(page: ft.Page):
                 page,
                 "Selecione ao menos um pacote para enviar",
                 ft.Icon(ft.Icons.WARNING_AMBER),
+                is_warning=True,
             )
             return
 
@@ -587,6 +589,7 @@ def main(page: ft.Page):
                 page,
                 "Não foi possível pesquisar: " + "; ".join(failure_messages),
                 ft.Icon(ft.Icons.WARNING_AMBER),
+                is_warning=True,
             )
 
         if registration_queue:
@@ -605,6 +608,7 @@ def main(page: ft.Page):
                 page,
                 "Coloque imagens ou ISBN antes de empacotar as informações",
                 ft.Icon(ft.Icons.WARNING_AMBER),
+                is_warning=True,
             )
             return
 
@@ -636,6 +640,7 @@ def main(page: ft.Page):
                 page,
                 "O ISBN não está correto. Verifique se digitou certo.",
                 ft.Icon(ft.Icons.WARNING_AMBER),
+                is_warning=True,
             )
             return
         if len(image_paths) > 1:

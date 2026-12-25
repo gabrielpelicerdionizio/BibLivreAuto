@@ -5,6 +5,7 @@
     "text_color": "#FFFFFF",
     "background_color": "#000041",
     "attention_color": "#DD0000",
+    "confirmation_color": "#4CAF50",
     "secondary_attention_color": "#FFA500",
     "overlay_color": "#E6D9F0",
     "button_text_color": "#FFFFFF",
