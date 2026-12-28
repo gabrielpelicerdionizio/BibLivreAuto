@@ -1,4 +1,7 @@
 {
     "gemini_api": "",
-    "auto_register": false
+    "auto_register": false,
+    "biblivre_url": "",
+    "biblivre_user": "admin",
+    "biblivre_password": "abracadabra"
 }

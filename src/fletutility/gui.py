@@ -1,6 +1,7 @@
 import flet as ft
 
 from . import style_colors as stl
+from .language import translate
 
 # f stands for fast
 
@@ -13,7 +14,7 @@ def fAppBar(
     """Creates a appbar on the app. Renember that content_left can't have more than 1 control."""
 
     appbar = ft.AppBar(
-        title=ft.Text(title, weight=ft.FontWeight.BOLD),
+        title=ft.Text(translate(title), weight=ft.FontWeight.BOLD),
         bgcolor=stl.app_bar_color,
         color=stl.lead_color,
         leading=content_left,
@@ -77,7 +78,7 @@ def fTextField(label: str, multiline: bool = False, keyboardtype=ft.KeyboardType
         color=stl.text_color,
         multiline=multiline,
         cursor_color=stl.lead_color,
-        label=label,
+        label=translate(label),
         keyboard_type=keyboardtype,
         label_style=ft.TextStyle(color=stl.secondary_text_color),
         border={
@@ -94,7 +95,11 @@ def fTextField(label: str, multiline: bool = False, keyboardtype=ft.KeyboardType
 
 
 def fButton(text: str, icon=None):
-    content = ft.Text(text, weight=ft.FontWeight.BOLD, color=stl.button_text_color)
+    content = ft.Text(
+        translate(text),
+        weight=ft.FontWeight.BOLD,
+        color=stl.button_text_color,
+    )
     return ft.Button(
         bgcolor=stl.lead_color,
         content=content,
@@ -104,7 +109,7 @@ def fButton(text: str, icon=None):
 
 def fSwitch(label):
     return ft.Switch(
-        label=label,
+        label=translate(label),
         label_text_style=ft.TextStyle(color=stl.secondary_text_color),
         active_color=stl.lead_color,
     )
@@ -123,7 +128,48 @@ def fCheckBox():
 def fSnackBar(page: ft.Page, message: str, content, is_warning: bool = False):
     snack_bar = ft.SnackBar(
         bgcolor=stl.attention_color if is_warning else stl.confirmation_color,
-        content=ft.Row([content, ft.Text(message, color=stl.button_text_color)]),
+        content=ft.Row(
+            [content, ft.Text(translate(message), color=stl.button_text_color)]
+        ),
         duration=3500,
     )
     page.show_dialog(snack_bar)
+
+
+def fLoadingControl(message: str) -> ft.Container:
+    return ft.Container(
+        content=ft.Column(
+            [
+                ft.ProgressRing(color=stl.lead_color),
+                ft.Text(translate(message), color=stl.secondary_text_color),
+            ],
+            alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=16,
+        ),
+        alignment=ft.Alignment.CENTER,
+        expand=True,
+    )
+
+
+def show_loading_screen(
+    page: ft.Page, message: str
+) -> tuple[ft.AppBar | None, ft.Control | None, list[ft.Control]]:
+    state = (page.appbar, page.navigation_bar, list(page.controls))
+    page.appbar = None
+    page.navigation_bar = None
+    page.clean()
+    page.add(fLoadingControl(message))
+    page.update()
+    return state
+
+
+def restore_loading_screen(
+    page: ft.Page,
+    state: tuple[ft.AppBar | None, ft.Control | None, list[ft.Control]],
+) -> None:
+    page.appbar, page.navigation_bar, controls = state
+    page.clean()
+    if controls:
+        page.add(*controls)
+    page.update()

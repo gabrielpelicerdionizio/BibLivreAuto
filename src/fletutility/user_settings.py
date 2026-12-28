@@ -5,7 +5,9 @@ import re
 import flet as ft
 from flet_color_pickers import HueRingPicker
 
+from . import language
 from . import style_colors as stl
+from .language import translate
 
 
 def build_color_tile(
@@ -45,7 +47,7 @@ def build_color_tile(
     def submit_color(_):
         color = (hex_field.value or "").strip()
         if not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
-            hex_field.error_text = "Enter a HEX color in #RRGGBB format"
+            hex_field.error_text = translate("Enter a HEX color in #RRGGBB format")
             hex_field.update()
             return
 
@@ -59,7 +61,7 @@ def build_color_tile(
 
     hex_field = ft.TextField(
         value=default_hex,
-        label=label,
+        label=translate(label),
         dense=True,
         expand=True,
         label_style=ft.TextStyle(color=stl.text_color, size=12),
@@ -86,7 +88,7 @@ def build_color_tile(
     picker_btn = ft.IconButton(
         icon=ft.Icons.COLOR_LENS_OUTLINED,
         icon_color=stl.lead_color,
-        tooltip="Pick color",
+        tooltip=translate("Pick color"),
         on_click=on_pick,
     )
 
@@ -120,20 +122,20 @@ def build_app_preview(color_targets=None) -> ft.Container:
             )
 
     title = ft.Text(
-        "Cool Title",
+        translate("Cool Title"),
         size=16,
         weight=ft.FontWeight.BOLD,
         color=stl.lead_color,
     )
-    body_text = ft.Text("Cool text", size=13, color=stl.text_color)
+    body_text = ft.Text(translate("Cool text"), size=13, color=stl.text_color)
     field_description = ft.Text(
-        "Cool secondary text color",
+        translate("Cool secondary text color"),
         size=12,
         color=stl.secondary_text_color,
     )
     sample_button = ft.Container(
         content=ft.Text(
-            "Cool Button",
+            translate("Cool Button"),
             size=12,
             color=stl.button_text_color,
             weight=ft.FontWeight.BOLD,
@@ -143,17 +145,17 @@ def build_app_preview(color_targets=None) -> ft.Container:
         border_radius=6,
     )
     attention_text = ft.Text(
-        "Uncool attention message",
+        translate("Uncool attention message"),
         size=12,
         color=stl.attention_color,
     )
     confirmation_text = ft.Text(
-        "Confirmation message",
+        translate("Confirmation message"),
         size=12,
         color=stl.confirmation_color,
     )
     secondary_attention_text = ft.Text(
-        "Chamative secondary attention message",
+        translate("Chamative secondary attention message"),
         size=12,
         color=stl.secondary_attention_color,
     )
@@ -203,7 +205,7 @@ def build_app_preview(color_targets=None) -> ft.Container:
     track("background_color", preview_body, "bgcolor")
 
     header_title = ft.Text(
-        "Cool App",
+        translate("Cool App"),
         size=15,
         weight=ft.FontWeight.BOLD,
         color=stl.lead_color,
@@ -268,7 +270,7 @@ def SettingsView(
             icon_color=stl.lead_color,
             on_click=on_back,
         ),
-        title=ft.Text("Settings", weight=ft.FontWeight.BOLD),
+        title=ft.Text(translate("Settings"), weight=ft.FontWeight.BOLD),
         bgcolor=stl.app_bar_color,
         color=stl.lead_color,
         shadow_color="black",
@@ -307,7 +309,7 @@ def SettingsView(
         for color_key, field in color_fields.items():
             color = (field.value or "").strip()
             if not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
-                field.error_text = "Enter a HEX color in #RRGGBB format"
+                field.error_text = translate("Enter a HEX color in #RRGGBB format")
                 valid = False
                 continue
             field.error_text = None
@@ -328,7 +330,9 @@ def SettingsView(
         except OSError as error:
             page.show_dialog(
                 ft.SnackBar(
-                    content=ft.Text(f"Could not save style: {error}"),
+                    content=ft.Text(
+                        translate("Could not save style: {error}", error=error)
+                    ),
                     bgcolor=stl.attention_color,
                 )
             )
@@ -351,7 +355,9 @@ def SettingsView(
         page.show_dialog(
             ft.SnackBar(
                 content=ft.Text(
-                    "Style saved. Restart the app to refresh existing screens.",
+                    translate(
+                        "Style saved. Restart the app to refresh existing screens."
+                    ),
                     color=stl.button_text_color,
                 ),
                 bgcolor=colors["lead_color"],
@@ -372,7 +378,9 @@ def SettingsView(
         except OSError as error:
             page.show_dialog(
                 ft.SnackBar(
-                    content=ft.Text(f"Could not reset style: {error}"),
+                    content=ft.Text(
+                        translate("Could not reset style: {error}", error=error)
+                    ),
                     bgcolor=stl.attention_color,
                 )
             )
@@ -397,7 +405,9 @@ def SettingsView(
             on_save(reset_colors)
         page.show_dialog(
             ft.SnackBar(
-                content=ft.Text("Style reset to the original purple palette."),
+                content=ft.Text(
+                    translate("Style reset to the original purple palette.")
+                ),
                 bgcolor=colors["lead_color"],
             )
         )
@@ -453,7 +463,10 @@ def SettingsView(
             modal=True,
             bgcolor=stl.field_color,
             title=ft.Text(
-                f"Pick {color_key.replace('_', ' ').title()}",
+                translate(
+                    "Pick {color}",
+                    color=translate(color_key.replace("_", " ").title()),
+                ),
                 color=stl.lead_color,
                 weight=ft.FontWeight.BOLD,
             ),
@@ -470,13 +483,13 @@ def SettingsView(
             ),
             actions=[
                 ft.Button(
-                    "Cancel",
+                    translate("Cancel"),
                     bgcolor=stl.attention_color,
                     color=stl.button_text_color,
                     on_click=cancel_picker,
                 ),
                 ft.Button(
-                    "Apply",
+                    translate("Apply"),
                     bgcolor=stl.lead_color,
                     color=colors["button_text_color"],
                     on_click=apply_picker,
@@ -526,7 +539,7 @@ def SettingsView(
 
     advanced_colors_container = ft.Container(
         content=ft.Text(
-            "Advanced color options (ready for logic)",
+            translate("Advanced color options (ready for logic)"),
             size=13,
             color=stl.text_color,
         ),
@@ -539,7 +552,7 @@ def SettingsView(
 
     reset_default_button = ft.Button(
         content=ft.Text(
-            "RESET STYLE",
+            translate("RESET STYLE"),
             color="black",
             weight=ft.FontWeight.BOLD,
             size=12,
@@ -569,7 +582,7 @@ def SettingsView(
         [
             preview_and_reset_row,
             ft.Text(
-                "Colors (HEX)",
+                translate("Colors (HEX)"),
                 size=13,
                 weight=ft.FontWeight.BOLD,
                 color=stl.text_color,
@@ -578,7 +591,7 @@ def SettingsView(
             ft.Row(
                 [
                     ft.Button(
-                        content=ft.Text("Save style"),
+                        content=ft.Text(translate("Save style")),
                         bgcolor=stl.lead_color,
                         color=stl.button_text_color,
                         on_click=save_style,
@@ -594,7 +607,7 @@ def SettingsView(
     app_style_section = ft.Container(
         content=ft.ExpansionTile(
             title=ft.Text(
-                "App Style",
+                translate("App Style"),
                 size=18,
                 weight=ft.FontWeight.BOLD,
                 color=stl.lead_color,
@@ -617,8 +630,83 @@ def SettingsView(
         expand=True,
     )
 
+    language_dropdown = ft.Dropdown(
+        text_style=ft.TextStyle(color=stl.button_text_color),
+        label=translate("Language"),
+        options=[
+            ft.DropdownOption(
+                key=language_name,
+                text=translate(language_name),
+            )
+            for language_name in language.LANGUAGES
+        ],
+        value=language.get_language(),
+        expand=True,
+    )
+
+    def save_language(_):
+        try:
+            language.set_language(language_dropdown.value or language.DEFAULT_LANGUAGE)
+        except (OSError, TypeError, ValueError) as error:
+            message = translate(
+                "Could not save the language setting: {error}", error=error
+            )
+            message_color = stl.attention_color
+        else:
+            message = translate("Language saved. Restart the app to apply it.")
+            message_color = stl.lead_color
+
+        page.show_dialog(
+            ft.SnackBar(
+                content=ft.Text(message, color=stl.button_text_color),
+                bgcolor=message_color,
+            )
+        )
+        page.update()
+
+    language_save_button = ft.Button(
+        content=ft.Text(translate("Save language")),
+        bgcolor=stl.lead_color,
+        color=stl.button_text_color,
+        on_click=save_language,
+    )
+    language_section = ft.Container(
+        content=ft.ExpansionTile(
+            title=ft.Text(
+                translate("Language"),
+                size=18,
+                weight=ft.FontWeight.BOLD,
+                color=stl.lead_color,
+            ),
+            icon_color=stl.lead_color,
+            collapsed_icon_color=stl.lead_color,
+            controls=[
+                ft.Container(
+                    content=ft.Column(
+                        [
+                            language_dropdown,
+                            ft.Row(
+                                [language_save_button],
+                                alignment=ft.MainAxisAlignment.CENTER,
+                            ),
+                        ],
+                        spacing=12,
+                    ),
+                    padding=12,
+                )
+            ],
+        ),
+        width=760,
+        border_radius=13,
+        border=ft.Border.all(1, stl.lead_color),
+        margin=10,
+        clip_behavior=ft.ClipBehavior.HARD_EDGE,
+        expand=True,
+    )
+
     return ft.Column(
         [
+            language_section,
             *(expandable_sections or []),
             app_style_section,
         ],

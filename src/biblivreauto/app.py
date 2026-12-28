@@ -7,9 +7,10 @@ import flet as ft
 
 from fletutility import gui, user_settings
 from fletutility import style_colors as stl
+from fletutility.language import translate
 
+from . import biblivreregister, infosearch
 from . import configuration as configs
-from . import infosearch
 
 
 class LogEntry(TypedDict):
@@ -71,33 +72,48 @@ def main(page: ft.Page):
         overlay_color=stl.overlay_color,
         bgcolor=stl.app_bar_color,
         destinations=[
-            ft.NavigationBarDestination(icon=ft.Icons.MENU_BOOK, label="Empacotar"),
-            ft.NavigationBarDestination(icon=ft.Icons.SEND, label="Cadastrar"),
-            ft.NavigationBarDestination(icon=ft.Icons.LIST, label="Registros"),
+            ft.NavigationBarDestination(
+                icon=ft.Icons.MENU_BOOK, label=translate("Package")
+            ),
+            ft.NavigationBarDestination(
+                icon=ft.Icons.SEND, label=translate("Register")
+            ),
+            ft.NavigationBarDestination(icon=ft.Icons.LIST, label=translate("Logs")),
         ],
     )
 
     show_more_button = ft.TextButton(
-        ft.Text("Mostrar mais", size=14, color=stl.lead_color)
+        ft.Text(translate("Show more"), size=14, color=stl.lead_color)
     )
     show_less_button = ft.TextButton(
-        ft.Text("Mostrar menos", size=14, color=stl.lead_color),
+        ft.Text(translate("Show less"), size=14, color=stl.lead_color),
         visible=False,
     )
     additional_info = ft.Column(
         [
             ft.Text(
-                "ISBN resulta numa pesquisa mais rápida, mas menos precisa. A foto usa IA para retirar as informações, o que pode bater no limite de uso de tokens dependendo da sua assinatura do gemini API.",
+                translate(
+                    "ISBN lookup is faster but less accurate. The photo uses AI to "
+                    "extract the information, which may use tokens depending on your "
+                    "Gemini API plan."
+                ),
                 color=stl.secondary_text_color,
                 size=14,
             ),
             ft.Text(
-                "Você pode mandar várias fotos de uma vez só (sem poder indicar ISBN), e caso o livro não tiver o ISBN na ficha, pode adicionar uma foto + o ISBN (a pesquisa será realizada por IA e o ISBN cadastrado diretamente)",
+                translate(
+                    "You can send several photos at once (without an ISBN). If the "
+                    "catalog card has no ISBN, add a photo and the ISBN; AI will "
+                    "read the photo and ISBN search will add more data."
+                ),
                 color=stl.secondary_text_color,
                 size=14,
             ),
             ft.Text(
-                "Ao finalizar, Empacote as informações para cadastrar depois. Repita quantas vezes quiser.",
+                translate(
+                    "When finished, package the information to register later. "
+                    "Repeat as many times as needed."
+                ),
                 color=stl.secondary_text_color,
                 size=14,
             ),
@@ -111,12 +127,17 @@ def main(page: ft.Page):
     header = ft.Column(
         [
             ft.Text(
-                "Informações", color=stl.lead_color, weight=ft.FontWeight.BOLD, size=30
+                translate("Book information"),
+                color=stl.lead_color,
+                weight=ft.FontWeight.BOLD,
+                size=30,
             ),
             ft.Row(
                 [
                     ft.Text(
-                        "Coloque o ISBN do livro ou/e mande uma foto da ficha catalográfica.",
+                        translate(
+                            "Enter the book ISBN or add a photo of its cataloging card."
+                        ),
                         color=stl.secondary_text_color,
                         size=14,
                         expand=True,
@@ -131,34 +152,58 @@ def main(page: ft.Page):
         ]
     )
 
-    add_X_button = gui.fButton("Adicionar X")
+    add_X_button = gui.fButton("Add X")
     isbn_textfield = gui.fTextField("ISBN", keyboardtype=ft.KeyboardType.NUMBER)
+    holding_count_textfield = gui.fTextField(
+        "Number of copies",
+        keyboardtype=ft.KeyboardType.NUMBER,
+    )
+    holding_count_textfield.value = "1"
+    holding_count_textfield.width = 190
 
-    isbnandaddxbutton = ft.Row([isbn_textfield, add_X_button])
+    isbnandaddxbutton = ft.Row(
+        [isbn_textfield, add_X_button],
+        wrap=True,
+    )
 
     image_col = ft.Column()  # type: ignore
     image_paths: list[str] = []
 
-    add_image_button = gui.fButton("Adicionar Imagem", icon=ft.Icons.IMAGE)
+    add_image_button = gui.fButton("Add image", icon=ft.Icons.IMAGE)
 
-    pack_info_button = gui.fButton("Empacotar Informações", icon=ft.Icons.SEND_OUTLINED)
+    pack_info_button = gui.fButton(
+        "Package information", icon=ft.Icons.SEND_OUTLINED
+    )
     pack_info_button.align = ft.Alignment.BOTTOM_RIGHT
     pack_info_button.bgcolor = "green"
 
     book_info_column = ft.Column(
-        [header, isbnandaddxbutton, image_col, add_image_button, pack_info_button]
+        [
+            header,
+            isbnandaddxbutton,
+            holding_count_textfield,
+            image_col,
+            add_image_button,
+            pack_info_button,
+        ]
     )
     pack = gui.fField(content=book_info_column)
 
     class PackedInfo(gui.fField):
-        def __init__(self, isbn: str | None = None, image_path: str | None = None):
+        def __init__(
+            self,
+            isbn: str | None = None,
+            image_path: str | None = None,
+            holding_count: int = 1,
+        ):
             self.isbn = isbn
             self.image_path = image_path
+            self.holding_count = holding_count
             self.selected = False
             self.selected_checkbox = gui.fCheckBox()
-            self.remove_button = gui.fButton("Remover pacote")
+            self.remove_button = gui.fButton("Remove package")
             self.remove_button.bgcolor = stl.attention_color
-            self.edit_button = gui.fButton("Editar pacote")
+            self.edit_button = gui.fButton("Edit package")
 
             final_isbn_edit_checkbox_row = ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN
@@ -168,12 +213,23 @@ def main(page: ft.Page):
             if self.isbn:
                 final_isbn_edit_checkbox_row.controls.append(
                     ft.Text(
-                        f"ISBN: {self.isbn}",
+                        translate("ISBN: {isbn}", isbn=self.isbn),
                         color=stl.text_color,
                         size=15,
                         weight=ft.FontWeight.BOLD,
                     )
                 )
+            final_isbn_edit_checkbox_row.controls.append(
+                ft.Text(
+                    translate(
+                        "Number of copies: {count}",
+                        count=self.holding_count,
+                    ),
+                    color=stl.text_color,
+                    size=15,
+                    weight=ft.FontWeight.BOLD,
+                )
+            )
             if self.image_path:
                 infos_column.controls.append(ft.Image(self.image_path))
             final_isbn_edit_checkbox_row.controls.append(self.selected_checkbox)
@@ -210,11 +266,11 @@ def main(page: ft.Page):
             self.update()
 
     # NavigationBar locations columns
-    select_all_button = gui.fButton("Selecionar Todos")
-    send_selected_button = gui.fButton("Enviar Selecionados")
+    select_all_button = gui.fButton("Select all")
+    send_selected_button = gui.fButton("Send selected")
     send_selected_button.bgcolor = "green"
-    select_all_button_bottom = gui.fButton("Selecionar Todos")
-    send_selected_button_bottom = gui.fButton("Enviar Selecionados")
+    select_all_button_bottom = gui.fButton("Select all")
+    send_selected_button_bottom = gui.fButton("Send selected")
     send_selected_button_bottom.bgcolor = "green"
 
     top_pack_buttons = ft.Row(
@@ -241,13 +297,15 @@ def main(page: ft.Page):
     )
 
     nothing_title_text = ft.Text(
-        "Nada para cadastrar.",
+        translate("Nothing to register."),
         size=30,
         color=stl.lead_color,
         weight=ft.FontWeight.BOLD,
     )
     nothing_description_text = ft.Text(
-        "Empacote as informações do livro na seção Empacotar para cadastrar livros.",
+        translate(
+            "Package book information in the Package section to register books."
+        ),
         size=14,
         color=stl.secondary_text_color,
     )
@@ -258,7 +316,7 @@ def main(page: ft.Page):
         ]
     )
 
-    test_search_button = gui.fButton("Clique para iniciar o teste")
+    test_search_button = gui.fButton("Click to start the test")
     register_column = ft.Column(
         [nothing_message, test_search_button],
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -271,6 +329,9 @@ def main(page: ft.Page):
     registration_queue: list[infosearch.SearchResult] = []
     registration_queue_index = 0
     registration_auto_register = False
+    registration_reviewed: list[
+        tuple[infosearch.SearchResult, dict[str, str]]
+    ] = []
 
     # Functions
     async def PickImage(_):
@@ -278,7 +339,7 @@ def main(page: ft.Page):
         file_picker = ft.FilePicker()
 
         files = await file_picker.pick_files(
-            "Envie imagens de fichas catalográficas",
+            translate("Select cataloging card images"),
             allowed_extensions=accepted_types,
             allow_multiple=True,
         )
@@ -289,6 +350,10 @@ def main(page: ft.Page):
             muliple_images = len(image_paths) > 1
             isbn_textfield.disabled = muliple_images
             isbn_textfield.color = (
+                stl.secondary_text_color if muliple_images else stl.text_color
+            )
+            holding_count_textfield.disabled = muliple_images
+            holding_count_textfield.color = (
                 stl.secondary_text_color if muliple_images else stl.text_color
             )
             page.update()
@@ -309,8 +374,8 @@ def main(page: ft.Page):
             rank = "warning"
 
         log_entry: LogEntry = entry or {
-            "title": title,
-            "text": str(text),
+            "title": translate(title),
+            "text": translate(str(text)),
             "rank": rank,
         }
         if persist and col is logs_column:
@@ -321,7 +386,7 @@ def main(page: ft.Page):
                 page.show_dialog(
                     ft.SnackBar(
                         content=ft.Text(
-                            f"Não foi possível salvar o registro: {error}",
+                            translate("Could not save log: {error}", error=error),
                             color=stl.button_text_color,
                         ),
                         bgcolor=stl.attention_color,
@@ -338,7 +403,7 @@ def main(page: ft.Page):
         )
         log_text = ft.Text(log_entry["text"], color=stl.text_color)
 
-        log_dispense = gui.fButton("Dispensar")
+        log_dispense = gui.fButton("Dismiss")
         log_dispense.align = ft.Alignment.BOTTOM_RIGHT
 
         log_field = gui.fField(ft.Column([log_title, log_text, log_dispense]), widt=500)
@@ -361,7 +426,10 @@ def main(page: ft.Page):
                     page.show_dialog(
                         ft.SnackBar(
                             content=ft.Text(
-                                f"Não foi possível atualizar os registros: {error}",
+                                translate(
+                                    "Could not update logs: {error}",
+                                    error=error,
+                                ),
                                 color=stl.button_text_color,
                             ),
                             bgcolor=stl.attention_color,
@@ -371,7 +439,7 @@ def main(page: ft.Page):
             col.controls.remove(log_field)
 
         log_dispense.on_click = _dispense
-        col.controls.append(log_field)
+        col.controls.insert(0, log_field)
 
     for saved_entry in saved_logs:
         Log(
@@ -400,14 +468,18 @@ def main(page: ft.Page):
 
     def UpdateNothingText():
         if configs.is_auto_register_enabled():
-            nothing_title_text.value = "Cadastro automático está ligado"
+            nothing_title_text.value = translate("Automatic registration is enabled")
             nothing_description_text.value = (
-                "Os livros analisados serão cadastrados sem pedir.\n"
-                "Se não quiser isso, desative nas configurações."
+                translate(
+                    "Analyzed books will be registered without asking.\n"
+                    "Disable this in settings to turn it off."
+                )
             )
         else:
-            nothing_title_text.value = "Nada para cadastrar."
-            nothing_description_text.value = "Empacote as informações do livro na seção Empacotar para cadastrar livros."
+            nothing_title_text.value = translate("Nothing to register.")
+            nothing_description_text.value = translate(
+                "Package book information in the Package section to register books."
+            )
 
     def LoadGUI(_=None):
         page.appbar = appbar
@@ -465,53 +537,100 @@ def main(page: ft.Page):
     ):
         if rejected:
             Log(
-                "Cancelamento",
-                f"O pacote {result['pack']} foi rejeitado",
+                "Cancellation",
+                translate("Package {pack} was rejected", pack=result["pack"]),
                 is_warning=True,
             )
             return
 
         registration_log = "\n".join(
             [
-                "Livro registrado:",
-                f"Nome: {values.get('Título', '')}",
-                f"Autor: {values.get('Autor', '')}",
-                f"CDD: {values.get('CDD', '')}",
-                f"Editora: {values.get('Editora', '')}",
-                f"Ano: {values.get('Ano', '')}",
-                f"ISBN: {values.get('ISBN', '')}",
+                translate("Book registered:"),
+                translate("Copies: {count}", count=result["holding_count"]),
+            ]
+            + [
+                f"{translate(label)}: {value}"
+                for label, value in values.items()
+                if value.strip()
             ]
         )
-        Log("Cadastro", registration_log)
+        Log("Registration", registration_log)
 
     async def HandleQueuedRegistrationDecision(
         result: infosearch.SearchResult,
         rejected: bool,
         values: dict[str, str],
-    ):
+    ) -> bool:
         nonlocal registration_queue_index
-        LogRegistrationDecision(result, rejected, values)
+        if rejected:
+            LogRegistrationDecision(result, rejected, values)
+        else:
+            registration_reviewed.append((result, values))
         registration_queue_index += 1
         await LoadNextRegistration()
+        return True
 
-    async def LoadNextRegistration():
-        nonlocal registration_active, registration_queue_index
-        while registration_queue_index < len(registration_queue):
-            result = registration_queue[registration_queue_index]
-            if registration_auto_register:
-                LogRegistrationDecision(
-                    result,
-                    rejected=False,
-                    values=infosearch.preferred_isbn_fields(result),
-                )
-                registration_queue_index += 1
-                continue
+    async def RegisterReviewedBooks():
+        nonlocal registration_active, registration_auto_register
+        nonlocal registration_queue, registration_queue_index, registration_reviewed
 
+        if not registration_reviewed:
+            registration_active = False
+            register_column.controls = [nothing_message, test_search_button]
+            if navbar.selected_index == 1:
+                page.update()
+            return
+
+        reviewed_books = registration_reviewed.copy()
+        registration_reviewed.clear()
+        loading_state = gui.show_loading_screen(
+            page,
+            "Registering reviewed books...",
+        )
+        failed_books: list[infosearch.SearchResult] = []
+        try:
+            for result, values in reviewed_books:
+                try:
+                    await asyncio.to_thread(
+                        biblivreregister.register_book,
+                        values,
+                        result["holding_count"],
+                    )
+                except Exception as error:
+                    Log(
+                        "Registration failed",
+                        translate(
+                            "Could not register {pack}: {error}",
+                            pack=result["pack"],
+                            error=error,
+                        ),
+                        is_warning=True,
+                    )
+                    failed_books.append(result)
+                else:
+                    LogRegistrationDecision(result, rejected=False, values=values)
+        finally:
+            gui.restore_loading_screen(page, loading_state)
+
+        registration_queue = failed_books + registration_queue
+        registration_queue_index = 0
+        registration_auto_register = False
+        if registration_queue:
             register_column.controls = [
-                infosearch.registration_view(result, HandleQueuedRegistrationDecision)
+                infosearch.registration_view(
+                    registration_queue[0],
+                    HandleQueuedRegistrationDecision,
+                )
             ]
             if navbar.selected_index == 1:
                 page.update()
+            if failed_books:
+                gui.fSnackBar(
+                    page,
+                    "Some books could not be registered; review them and try again.",
+                    ft.Icon(ft.Icons.WARNING_AMBER),
+                    is_warning=True,
+                )
             return
 
         registration_active = False
@@ -519,9 +638,58 @@ def main(page: ft.Page):
         if navbar.selected_index == 1:
             page.update()
 
+    async def LoadNextRegistration():
+        nonlocal registration_auto_register, registration_queue
+        nonlocal registration_queue_index, registration_reviewed
+
+        if registration_auto_register:
+            results = registration_queue
+            registration_queue = []
+            registration_auto_register = False
+            for result in results:
+                try:
+                    values = infosearch.preferred_isbn_fields(result)
+                except Exception as error:
+                    Log(
+                        "Registration failed",
+                        translate(
+                            "Could not register {pack}: {error}",
+                            pack=result["pack"],
+                            error=error,
+                        ),
+                        is_warning=True,
+                    )
+                    registration_queue.append(result)
+                else:
+                    registration_reviewed.append((result, values))
+            registration_queue_index = 0
+            if registration_reviewed:
+                await RegisterReviewedBooks()
+            elif registration_queue:
+                await LoadNextRegistration()
+            else:
+                registration_active = False
+                register_column.controls = [nothing_message, test_search_button]
+                if navbar.selected_index == 1:
+                    page.update()
+            return
+
+        if registration_queue_index < len(registration_queue):
+            result = registration_queue[registration_queue_index]
+            register_column.controls = [
+                infosearch.registration_view(result, HandleQueuedRegistrationDecision)
+            ]
+            if navbar.selected_index == 1:
+                page.update()
+            return
+
+        registration_queue = []
+        registration_queue_index = 0
+        await RegisterReviewedBooks()
+
     async def SendSelectedPackages(_):
         nonlocal registration_active, registration_auto_register
-        nonlocal registration_queue, registration_queue_index
+        nonlocal registration_queue, registration_queue_index, registration_reviewed
 
         selected_packages = [
             control
@@ -531,7 +699,7 @@ def main(page: ft.Page):
         if not selected_packages:
             gui.fSnackBar(
                 page,
-                "Selecione ao menos um pacote para enviar",
+                "Select at least one package to send.",
                 ft.Icon(ft.Icons.WARNING_AMBER),
                 is_warning=True,
             )
@@ -543,6 +711,7 @@ def main(page: ft.Page):
 
         registration_queue = []
         registration_queue_index = 0
+        registration_reviewed = []
         registration_auto_register = configs.is_auto_register_enabled()
         registration_active = True
         register_column.controls = [infosearch.loading_control()]
@@ -551,16 +720,18 @@ def main(page: ft.Page):
         page.update()
 
         if registration_auto_register:
-            status = "As informações estão sendo pesquisadas e sendo cadastradas"
+            status = "Information is being researched and registered"
         else:
-            status = (
-                "As informações estão sendo pesquisadas e esperando para serem aceitas"
-            )
+            status = "Information is being researched and waiting for your approval"
         gui.fSnackBar(page, status, ft.Icon(ft.Icons.INFO_OUTLINE), is_warning=False)
 
         lookups = await asyncio.gather(
             *(
-                infosearch.search_package(package.isbn, package.image_path)
+                infosearch.search_package(
+                    package.isbn,
+                    package.image_path,
+                    package.holding_count,
+                )
                 for package in selected_packages
             ),
             return_exceptions=True,
@@ -572,9 +743,18 @@ def main(page: ft.Page):
                 if not isinstance(lookup, Exception):
                     raise lookup
                 failed_packages.append(package)
-                label = package.isbn or package.image_path or "Pacote"
-                failure_messages.append(f"{label}: {lookup}")
+                label = package.isbn or package.image_path or "Package"
+                error_message = f"{label}: {type(lookup).__name__}: {lookup}"
+                failure_messages.append(error_message)
+                Log("Search error", error_message, is_error=True)
             else:
+                label = package.isbn or package.image_path or "Package"
+                for lookup_error in lookup["lookup_errors"]:
+                    Log(
+                        "Partial search failure",
+                        f"{label}: {lookup_error}",
+                        is_warning=True,
+                    )
                 registration_queue.append(lookup)
 
         for package in failed_packages:
@@ -587,7 +767,10 @@ def main(page: ft.Page):
         if failure_messages:
             gui.fSnackBar(
                 page,
-                "Não foi possível pesquisar: " + "; ".join(failure_messages),
+                translate(
+                    "Search failed: {errors}",
+                    errors="; ".join(failure_messages),
+                ),
                 ft.Icon(ft.Icons.WARNING_AMBER),
                 is_warning=True,
             )
@@ -602,15 +785,32 @@ def main(page: ft.Page):
 
     def HandlePackInfo(_):
         isbn = (isbn_textfield.value or "").strip()
+        holding_count_text = (holding_count_textfield.value or "1").strip()
 
         if not image_paths and not isbn:
             gui.fSnackBar(
                 page,
-                "Coloque imagens ou ISBN antes de empacotar as informações",
+                "Could not find any image or ISBN to package.",
                 ft.Icon(ft.Icons.WARNING_AMBER),
                 is_warning=True,
             )
             return
+
+        if holding_count_textfield.disabled:
+            holding_count = 1
+        else:
+            try:
+                holding_count = int(holding_count_text)
+            except ValueError:
+                holding_count = 0
+            if holding_count < 1:
+                gui.fSnackBar(
+                    page,
+                    "The number of copies must be a positive integer.",
+                    ft.Icon(ft.Icons.WARNING_AMBER),
+                    is_warning=True,
+                )
+                return
 
         def is_valid_isbn(value: str = isbn) -> bool:
             cleaned = value.replace("-", "").replace(" ", "").upper()
@@ -638,28 +838,33 @@ def main(page: ft.Page):
         if not is_valid_isbn() and not isbn_textfield.disabled and isbn:
             gui.fSnackBar(
                 page,
-                "O ISBN não está correto. Verifique se digitou certo.",
+                "The ISBN is invalid. Check that it was entered correctly.",
                 ft.Icon(ft.Icons.WARNING_AMBER),
                 is_warning=True,
             )
             return
         if len(image_paths) > 1:
             packed_info_column.controls.extend(
-                PackedInfo(image_path=image_path) for image_path in image_paths
+                PackedInfo(image_path=image_path, holding_count=1)
+                for image_path in image_paths
             )
         else:
             packed_info_column.controls.append(
                 PackedInfo(
                     isbn=isbn or None,
                     image_path=image_paths[0] if image_paths else None,
+                    holding_count=holding_count,
                 )
             )
 
         isbn_textfield.value = ""
+        holding_count_textfield.value = "1"
         image_paths.clear()
         image_col.controls.clear()
         isbn_textfield.disabled = False
         isbn_textfield.color = stl.text_color
+        holding_count_textfield.disabled = False
+        holding_count_textfield.color = stl.text_color
         UpdatePackButtons()
 
     async def HandleRegistrationDecision(

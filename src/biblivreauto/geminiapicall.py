@@ -8,13 +8,30 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from . import configuration
+from fletutility.language import translate
 
 MODEL_NAME = "gemini-3.5-flash-lite"
 API_URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/"
     f"{quote(MODEL_NAME, safe='')}:generateContent"
 )
-BOOK_FIELDS = ("Título", "Autor", "CDD", "Editora", "Ano", "ISBN")
+BOOK_FIELDS = (
+    "Título",
+    "Subtítulo",
+    "Autor",
+    "Código do autor",
+    "Responsabilidade",
+    "CDD",
+    "Edição",
+    "Local de publicação",
+    "Editora",
+    "Ano",
+    "Descrição física",
+    "Idioma",
+    "Resumo",
+    "Assuntos",
+    "ISBN",
+)
 IMAGE_MIME_TYPES = {
     ".heic": "image/heic",
     ".heif": "image/heif",
@@ -31,7 +48,10 @@ def _image_mime_type(image_path: Path) -> str | None:
         mime_type, _ = mimetypes.guess_type(image_path.name)
     if mime_type not in IMAGE_MIME_TYPES.values():
         raise TypeError(
-            f"Unsupported image format: {image_path.suffix or image_path.name}"
+            translate(
+                "Unsupported image format: {format}",
+                format=image_path.suffix or image_path.name,
+            )
         )
     return mime_type
 
@@ -40,7 +60,7 @@ def _extract_book_fields(image_path: str) -> dict[str, str]:
     api_key = configuration.read_configuration()["gemini_api"].strip()
     if not api_key:
         raise TypeError(
-            "Gemini API key is missing. Add it in the application settings."
+            translate("Gemini API key is missing. Add it in application settings.")
         )
 
     path = Path(image_path)
@@ -63,11 +83,16 @@ def _extract_book_fields(image_path: str) -> dict[str, str]:
                 "parts": [
                     {
                         "text": (
-                            "Read this Portuguese library cataloging sheet. Extract "
-                            "only information visible in the image; do not infer or "
-                            "fill gaps from outside knowledge. Return an empty string "
-                            "for fields that are missing or unreadable. Preserve the "
-                            "printed wording and classification number."
+                            "Read this Portuguese library cataloging sheet and "
+                            "extract every requested bibliographic detail that is "
+                            "legible, including author identifiers/codes, subtitle, "
+                            "statement of responsibility, edition, publication "
+                            "place, physical description, language, summary, and "
+                            "subjects. Use only information visible in the image; "
+                            "do not infer or fill gaps from outside knowledge. Return "
+                            "an empty string for missing or unreadable values. "
+                            "Preserve printed wording, identifiers, and "
+                            "classification numbers."
                         )
                     },
                     {
@@ -82,7 +107,7 @@ def _extract_book_fields(image_path: str) -> dict[str, str]:
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseSchema": schema,
-            "maxOutputTokens": 256,
+            "maxOutputTokens": 768,
         },
     }
     request = Request(
@@ -101,16 +126,22 @@ def _extract_book_fields(image_path: str) -> dict[str, str]:
     except HTTPError as error:
         details = error.read().decode("utf-8", errors="replace")
         raise RuntimeError(
-            f"Gemini API request failed with HTTP {error.code}: {details}"
+            translate(
+                "Gemini API request failed with HTTP {code}: {details}",
+                code=error.code,
+                details=details,
+            )
         ) from error
 
     if not isinstance(payload, dict):
-        raise TypeError("Gemini returned an invalid response.")
+        raise TypeError(translate("Gemini returned an invalid response."))
     candidates = payload.get("candidates")
     if not isinstance(candidates, list) or not candidates:
-        raise RuntimeError("Gemini returned no image extraction result.")
+        raise RuntimeError(translate("Gemini returned no image extraction result."))
     if not isinstance(candidates[0], dict):
-        raise TypeError("Gemini returned an invalid image extraction candidate.")
+        raise TypeError(
+            translate("Gemini returned an invalid image extraction candidate.")
+        )
     content = candidates[0].get("content")
     parts = content.get("parts") if isinstance(content, dict) else None
     response_text = "".join(
@@ -119,17 +150,19 @@ def _extract_book_fields(image_path: str) -> dict[str, str]:
         if isinstance(part, dict) and isinstance(part.get("text"), str)
     )
     if not response_text:
-        raise RuntimeError("Gemini returned an empty image extraction result.")
+        raise RuntimeError(translate("Gemini returned an empty image extraction result."))
 
     extracted = json.loads(response_text)
     if not isinstance(extracted, dict):
-        raise TypeError("Gemini returned invalid book information.")
+        raise TypeError(translate("Gemini returned invalid book information."))
 
     fields: dict[str, str] = {}
     for field in BOOK_FIELDS:
         value = extracted.get(field, "")
         if not isinstance(value, str):
-            raise TypeError(f"Gemini returned an invalid value for {field}.")
+            raise TypeError(
+                translate("Gemini returned an invalid value for {field}.", field=field)
+            )
         if value.strip():
             fields[field] = value.strip()
     return fields
