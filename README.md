@@ -23,7 +23,7 @@ BibLivreAuto is an unofficial automation solution designed for the BibLivre cata
 - Mapeia campos de formulário de catalogação BibLivre e suporta registro automático ou manual.
 - Suporta múltiplos registros simultâneos de navegador e um modo de navegador headless.
 - Fornece logs de aplicação, configurações configuráveis, texto multilíngue e cores personalizáveis.
-
+---
 - Searches for book information by ISBN using Open Library, BrasilAPI, and Google Books.
 - Extracts bibliographic information from catalog-card photos with the Gemini API.
 - Combines photo and ISBN data for more complete book records.
