@@ -13,6 +13,7 @@ from . import configuration
 
 FieldTarget: TypeAlias = tuple[str, str]
 FieldMapping: TypeAlias = dict[str, FieldTarget | None]
+BookRegistration: TypeAlias = tuple[dict[str, str], int]
 FIELD_MAPPING_PATH = Path.home() / ".biblivreauto" / "field_mapping.json"
 
 MARC_SUBFIELDS: dict[str, tuple[str, str]] = {
@@ -81,6 +82,21 @@ def _base_url(base_url: str) -> str:
     return urlunsplit(
         (parts.scheme, parts.netloc, parts.path.rstrip("/") + "/", "", "")
     )
+
+
+def has_complete_setup() -> bool:
+    settings = configuration.get_configurations()
+    if (
+        not settings["biblivre_user"].strip()
+        or not settings["biblivre_password"].strip()
+    ):
+        return False
+    try:
+        _base_url(settings["biblivre_url"])
+        mapping = read_field_mapping()
+    except (OSError, TypeError, ValueError):
+        return False
+    return all(label in mapping for label in MARC_SUBFIELDS)
 
 
 def _cataloging_url(base_url: str) -> str:
@@ -210,8 +226,9 @@ def inspect_registration_fields(
         )
 
     base_url = _base_url(url)
+    headless = configuration.get_configurations()["headless"]
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=False)
+        browser = playwright.chromium.launch(headless=headless)
         try:
             page = browser.new_page()
             page.goto(base_url, wait_until="domcontentloaded")
@@ -243,9 +260,16 @@ def inspect_registration_fields(
             browser.close()
 
 
-def register_book(values: dict[str, str], holding_count: int = 1) -> None:
-    if type(holding_count) is not int or holding_count < 1:
-        raise ValueError(translate("Number of copies must be a positive integer."))
+def register_books(
+    books: list[BookRegistration],
+    *,
+    headless: bool | None = None,
+) -> list[Exception | None]:
+    if not books:
+        return []
+    for _, holding_count in books:
+        if type(holding_count) is not int or holding_count < 1:
+            raise ValueError(translate("Number of copies must be a positive integer."))
 
     settings = configuration.read_configuration()
     username = settings["biblivre_user"].strip()
@@ -256,15 +280,32 @@ def register_book(values: dict[str, str], holding_count: int = 1) -> None:
         )
 
     base_url = _base_url(settings["biblivre_url"])
+    if headless is None:
+        headless = settings["headless"]
+
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=False)
+        browser = playwright.chromium.launch(headless=headless)
         try:
             page = browser.new_page()
             page.goto(base_url, wait_until="domcontentloaded")
             page.get_by_role("textbox", name="User").fill(username)
             page.get_by_role("textbox", name="Password").fill(password)
             page.get_by_role("button", name="Login").click()
-            page.goto(_cataloging_url(base_url), wait_until="domcontentloaded")
-            _fill_registration(page, values, holding_count)
+            outcomes: list[Exception | None] = []
+            for values, holding_count in books:
+                try:
+                    page.goto(_cataloging_url(base_url), wait_until="domcontentloaded")
+                    _fill_registration(page, values, holding_count)
+                except Exception as error:
+                    outcomes.append(error)
+                else:
+                    outcomes.append(None)
+            return outcomes
         finally:
             browser.close()
+
+
+def register_book(values: dict[str, str], holding_count: int = 1) -> None:
+    outcome = register_books([(values, holding_count)])[0]
+    if outcome is not None:
+        raise outcome

@@ -60,7 +60,13 @@ def _extract_book_fields(image_path: str) -> dict[str, str]:
     api_key = configuration.read_configuration()["gemini_api"].strip()
     if not api_key:
         raise TypeError(
-            translate("Gemini API key is missing. Add it in application settings.")
+            translate(
+                "A Gemini API key is a credential that lets this app use Gemini AI "
+                "to read bibliographic details from catalog-card photos. It is needed "
+                "to add photos. Get a key at "
+                "Google AI Studio: https://aistudio.google.com/app/apikey, then enter it "
+                "in Settings under Gemini API key."
+            )
         )
 
     path = Path(image_path)

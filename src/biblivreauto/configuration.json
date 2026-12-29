@@ -1,6 +1,8 @@
 {
     "gemini_api": "",
     "auto_register": false,
+    "headless": false,
+    "concurrent_browsers": 2,
     "biblivre_url": "",
     "biblivre_user": "admin",
     "biblivre_password": "abracadabra"

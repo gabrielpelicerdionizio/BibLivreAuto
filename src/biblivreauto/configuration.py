@@ -14,6 +14,8 @@ from fletutility import style_colors as stl
 class Configuration(TypedDict):
     gemini_api: str
     auto_register: bool
+    headless: bool
+    concurrent_browsers: int
     biblivre_url: str
     biblivre_user: str
     biblivre_password: str
@@ -23,6 +25,8 @@ CONFIGURATION_PATH = Path(__file__).with_name("configuration.json")
 DEFAULT_CONFIGURATION: Configuration = {
     "gemini_api": "",
     "auto_register": False,
+    "headless": False,
+    "concurrent_browsers": 2,
     "biblivre_url": "",
     "biblivre_user": "",
     "biblivre_password": "",
@@ -41,6 +45,10 @@ def read_configuration() -> Configuration:
 
     gemini_api = data.get("gemini_api", DEFAULT_CONFIGURATION["gemini_api"])
     auto_register = data.get("auto_register", DEFAULT_CONFIGURATION["auto_register"])
+    headless = data.get("headless", DEFAULT_CONFIGURATION["headless"])
+    concurrent_browsers = data.get(
+        "concurrent_browsers", DEFAULT_CONFIGURATION["concurrent_browsers"]
+    )
     biblivre_url = data.get("biblivre_url", DEFAULT_CONFIGURATION["biblivre_url"])
     biblivre_user = data.get("biblivre_user", DEFAULT_CONFIGURATION["biblivre_user"])
     biblivre_password = data.get(
@@ -50,6 +58,12 @@ def read_configuration() -> Configuration:
         raise TypeError(translate("'gemini_api' must be a string."))
     if not isinstance(auto_register, bool):
         raise TypeError(translate("'auto_register' must be a boolean."))
+    if not isinstance(headless, bool):
+        raise TypeError(translate("'headless' must be a boolean."))
+    if type(concurrent_browsers) is not int or concurrent_browsers < 1:
+        raise ValueError(
+            translate("'concurrent_browsers' must be a positive integer.")
+        )
     if not isinstance(biblivre_url, str):
         raise TypeError(translate("'biblivre_url' must be a string."))
     if not isinstance(biblivre_user, str):
@@ -60,6 +74,8 @@ def read_configuration() -> Configuration:
     return {
         "gemini_api": gemini_api,
         "auto_register": auto_register,
+        "headless": headless,
+        "concurrent_browsers": concurrent_browsers,
         "biblivre_url": biblivre_url,
         "biblivre_user": biblivre_user,
         "biblivre_password": biblivre_password,
@@ -101,6 +117,19 @@ def ConfigurationView(page: ft.Page) -> ft.Container:
 
     auto_register_switch = gui.fSwitch("Automatic registration")
     auto_register_switch.value = configuration["auto_register"]
+    headless_switch = gui.fSwitch("Headless")
+    headless_switch.value = configuration["headless"]
+    headless_switch.tooltip = ft.Tooltip(
+        message=translate(
+            "Runs the browser invisibly without opening a window."
+        )
+    )
+    concurrent_browsers_field = gui.fTextField(
+        "Concurrent browsers",
+        keyboardtype=ft.KeyboardType.NUMBER,
+    )
+    concurrent_browsers_field.value = str(configuration["concurrent_browsers"])
+    concurrent_browsers_field.width = 180
 
     save_button = gui.fButton("Save settings")
     inspect_fields_button = gui.fButton("Inspect BibLivre form")
@@ -225,25 +254,28 @@ def ConfigurationView(page: ft.Page) -> ft.Container:
             inspect_fields_button.disabled = False
             page.update()
 
-    def save_field_mapping(_):
+    def collect_field_mapping() -> biblivreregister.FieldMapping:
         mapping: biblivreregister.FieldMapping = {}
+        for label, dropdown in mapping_dropdowns.items():
+            value = dropdown.value or "__not_mapped__"
+            if value == "__not_mapped__":
+                mapping[label] = None
+            else:
+                selected = json.loads(value)
+                if (
+                    not isinstance(selected, list)
+                    or len(selected) != 2
+                    or not all(isinstance(part, str) for part in selected)
+                ):
+                    raise ValueError(
+                        translate("Invalid mapping for {label}.", label=label)
+                    )
+                mapping[label] = (selected[0], selected[1])
+        return mapping
+
+    def save_field_mapping(_):
         try:
-            for label, dropdown in mapping_dropdowns.items():
-                value = dropdown.value or "__not_mapped__"
-                if value == "__not_mapped__":
-                    mapping[label] = None
-                else:
-                    selected = json.loads(value)
-                    if (
-                        not isinstance(selected, list)
-                        or len(selected) != 2
-                        or not all(isinstance(part, str) for part in selected)
-                    ):
-                        raise ValueError(
-                            translate("Invalid mapping for {label}.", label=label)
-                        )
-                    mapping[label] = (selected[0], selected[1])
-            biblivreregister.write_field_mapping(mapping)
+            biblivreregister.write_field_mapping(collect_field_mapping())
         except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
             show_message(
                 translate("Could not save field mappings: {error}", error=error),
@@ -256,20 +288,49 @@ def ConfigurationView(page: ft.Page) -> ft.Container:
     save_mapping_button.on_click = save_field_mapping
 
     def save_configuration_view(_):
+        try:
+            concurrent_browsers = int(
+                (concurrent_browsers_field.value or "").strip()
+            )
+        except ValueError:
+            show_message(
+                translate("The number of browsers must be a positive integer."),
+                True,
+            )
+            return
+        if concurrent_browsers < 1:
+            show_message(
+                translate("The number of browsers must be a positive integer."),
+                True,
+            )
+            return
+
         updated_configuration: Configuration = {
             "gemini_api": gemini_api_field.value or "",
             "auto_register": auto_register_switch.value is True,
+            "headless": headless_switch.value is True,
+            "concurrent_browsers": concurrent_browsers,
             "biblivre_url": (biblivre_url_field.value or "").strip(),
             "biblivre_user": biblivre_user_field.value or "",
             "biblivre_password": biblivre_password_field.value or "",
         }
+
         try:
+            if mapping_dropdowns:
+                biblivreregister.write_field_mapping(collect_field_mapping())
             write_configuration(updated_configuration)
         except OSError as error:
             message = translate("Could not save settings: {error}", error=error)
             message_color = stl.attention_color
+        except (TypeError, ValueError, json.JSONDecodeError) as error:
+            message = translate("Could not save field mappings: {error}", error=error)
+            message_color = stl.attention_color
         else:
-            message = translate("Settings saved.")
+            message = translate(
+                "Settings and form mappings saved."
+                if mapping_dropdowns
+                else "Settings saved."
+            )
             message_color = stl.lead_color
 
         page.show_dialog(
@@ -303,6 +364,8 @@ def ConfigurationView(page: ft.Page) -> ft.Container:
                                 spacing=12,
                             ),
                             auto_register_switch,
+                            headless_switch,
+                            concurrent_browsers_field,
                             ft.Text(
                                 translate("Form mapping"),
                                 color=stl.secondary_text_color,

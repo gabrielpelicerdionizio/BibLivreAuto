@@ -1,3 +1,137 @@
 [
-
+    {
+        "title": "Erro na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample6.jpg: RuntimeError: A solicitação à API Gemini falhou com HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+        "rank": "error"
+    },
+    {
+        "title": "Erro na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample5.jpg: RuntimeError: A solicitação à API Gemini falhou com HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+        "rank": "error"
+    },
+    {
+        "title": "Erro na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample4.jpg: RuntimeError: A solicitação à API Gemini falhou com HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+        "rank": "error"
+    },
+    {
+        "title": "Erro na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample3.jpg: RuntimeError: A solicitação à API Gemini falhou com HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+        "rank": "error"
+    },
+    {
+        "title": "Erro na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample.jpg: RuntimeError: A solicitação à API Gemini falhou com HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+        "rank": "error"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: A metamorfose\nAutor: Kafka, Franz\nCódigo do autor: K11m\nResponsabilidade: Franz Kafka ; traduzido por Luiz A. de Araújo\nCDD: 833\nEdição: 2.ed.\nLocal de publicação: Jandira, SP\nEditora: Principis\nAno: 2019\nDescrição física: 96 p. : il. ; 16cm x 23cm\nIdioma: por\nResumo: O caixeiro-viajante Gregor acorda metamorfoseado em um enorme inseto e percebe que tudo mudou e não só em sua vida, mas no mundo. Ele, então, acompanha as reações de sua família ao perceberem o estranho ser em que ele se tornou. E, enquanto luta para se manter vivo, reflete sobre o comportamento de seus pais, de sua irmã e sobre a sua nova vida\nAssuntos: 1. Literatura alemã. 2. Ficção.\nISBN: 9788594318787",
+        "rank": "info"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: O mundo de Sofia\nSubtítulo: romance da história da filosofia\nAutor: Gaarder, Jostein\nCódigo do autor: https://isni.org/isni/0000000001070394\nResponsabilidade: tradução João Azenha Jr.\nCDD: 839.823\nLocal de publicação: São Paulo\nEditora: Companhia das Letras\nAno: 1995\nIdioma: por\nAssuntos: 1. Romance norueguês I. Título.\nISBN: 9788571644755",
+        "rank": "info"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample6.jpg: Google Books: HTTP Error 429: Too Many Requests",
+        "rank": "warning"
+    },
+    {
+        "title": "Erro na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample5.jpg: RuntimeError: A solicitação à API Gemini falhou com HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+        "rank": "error"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample4.jpg: Open Library: HTTP Error 404: Not Found",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample4.jpg: Google Books: HTTP Error 429: Too Many Requests",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample3.jpg: Open Library: HTTP Error 404: Not Found",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample3.jpg: Google Books: HTTP Error 429: Too Many Requests",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample.jpg: Open Library: HTTP Error 404: Not Found",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample.jpg: Google Books: HTTP Error 429: Too Many Requests",
+        "rank": "warning"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: Crime e Castigo\nAutor: Dostoiévski, Fiódor, 1821-1881\nCódigo do autor: D724c\nResponsabilidade: Fiódor Dostoiévski ; traduzido por Yuri Martins de Oliveira\nCDD: 891.73\nLocal de publicação: Jandira, SP\nEditora: Principis\nAno: 2020\nDescrição física: 240 p. ; 16cm x 23cm\nResumo: Tradução de: Преступление и наказание. Inclui índice.\nAssuntos: 1. Literatura russa. 2. Romance. I. Oliveira, Yuri Martins de. II. Título. III. Série.\nISBN: 9786555520804",
+        "rank": "info"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: Odisseia\nAutor: Homero, Odorico Mendes\nCódigo do autor: H766o\nResponsabilidade: traduzido por Odorico Mendes\nCDD: 883\nLocal de publicação: Jandira, SP\nEditora: Principis\nAno: 2020\nDescrição física: 320 p. ; 15,5cm x 22,6cm\nResumo: Tradução de: Odýsseia. Inclui índice.\nAssuntos: 1. Literatura grega. 2. Poesia épica. I. Mendes, Odorico. II. Título. III. Série.\nISBN: 9786555521580",
+        "rank": "info"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: Morro dos ventos uivantes\nAutor: Brontë, Emily\nCódigo do autor: B869m\nResponsabilidade: Emily Bronte. - Tradução de: Wuthering heights.\nCDD: 823\nLocal de publicação: Barueri, SP\nEditora: Camelot\nAno: 2019\nDescrição física: 256 p. : 15.1 x 23 cm\nAssuntos: 1. Ficção inglesa. 2. Literatura inglesa - Romance. I. Título.\nISBN: 9786580921003",
+        "rank": "info"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: Como se livrar do que empaca sua vida e virar o jogo a seu favor\nAutor: Berg, Karen\nCódigo do autor: 19-0939\nResponsabilidade: Karen Berg\nCDD: 158.1\nLocal de publicação: São Paulo\nEditora: Editora Gente\nAno: 2018\nDescrição física: 256 p.\nAssuntos: 1. Técnicas de autoajuda 2. Sucesso 3. Mudança de hábitos I. Título\nISBN: 9788545203230",
+        "rank": "info"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample5.jpg: Open Library: HTTP Error 404: Not Found",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "/home/gabpd/Python/BibLivreAuto/src/BookExample5.jpg: Google Books: HTTP Error 429: Too Many Requests",
+        "rank": "warning"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: Dom Quixote\nAutor: Cervantes, Miguel de\nCódigo do autor: M796d\nResponsabilidade: adaptação de Marcelo Montoza\nCDD: 863\nEdição: 1. ed.\nLocal de publicação: Cotia, SP\nEditora: Pé da Letra\nAno: 2018\nDescrição física: il.\nAssuntos: 1. Cervantes Saavedra, Miguel de, 1547-1616. Don Quijote. 2. Dom Quixote (Personagem fictício). I. Título.\nISBN: 9788595200852",
+        "rank": "info"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "9788578274061: Open Library: HTTP Error 404: Not Found",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "9788578274061: Google Books: HTTP Error 429: Too Many Requests",
+        "rank": "warning"
+    },
+    {
+        "title": "Falha parcial na pesquisa",
+        "text": "9788543108667: Google Books: HTTP Error 429: Too Many Requests",
+        "rank": "warning"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 2\nTítulo: Guia prático de autossuficiência\nAutor: Seymour, John\nEditora: Editora WMF Martins Fontes\nIdioma: por\nResumo: Um guia sobre como viver lado a lado com a natureza e a se virar\nISBN: 9788578274061",
+        "rank": "info"
+    },
+    {
+        "title": "Cadastro",
+        "text": "Livro registrado:\nNúmero de exemplares: 1\nTítulo: O Grande Livro de Ciencias do Manual do Mundo\nAutor: Vários Autores\nCódigo do autor: https://openlibrary.org/authors/OL7167492A\nEditora: Editora Sextante\nAno: Nov 13, 2019\nDescrição física: paperback\nISBN: 9788543108667",
+        "rank": "info"
+    }
 ]

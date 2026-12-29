@@ -8,8 +8,8 @@ from urllib.request import Request, urlopen
 import flet as ft
 
 from fletutility import gui
-from fletutility.language import translate
 from fletutility import style_colors as stl
+from fletutility.language import translate
 
 from . import geminiapicall
 
@@ -30,9 +30,7 @@ class SearchResult(SearchTest):
     search_type: SearchType
 
 
-DecisionHandler = Callable[
-    [SearchResult, bool, dict[str, str]], Awaitable[bool | None]
-]
+DecisionHandler = Callable[[SearchResult, bool, dict[str, str]], Awaitable[bool | None]]
 
 
 _TEST_RESULTS: tuple[SearchTest, ...] = (
@@ -152,9 +150,7 @@ def identify_search_type(test: SearchTest) -> SearchType:
     has_image_fields = test["image_fields"] is not None
     if has_image_path != has_image_fields:
         raise ValueError(
-            translate(
-                "An image path and its search results must be provided together."
-            )
+            translate("An image path and its search results must be provided together.")
         )
 
     has_image = has_image_path and has_image_fields
@@ -182,9 +178,7 @@ def _request_json(url: str) -> dict:
     with urlopen(request, timeout=15) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError(
-            translate("Expected a JSON object from {url}.", url=url)
-        )
+        raise ValueError(translate("Expected a JSON object from {url}.", url=url))
     return payload
 
 
@@ -271,15 +265,11 @@ async def _openlibrary_author_fields(
     if not author_urls:
         return {}, []
 
-    responses = await asyncio.gather(
-        *(_fetch_json(url) for _, url in author_urls)
-    )
+    responses = await asyncio.gather(*(_fetch_json(url) for _, url in author_urls))
     names: list[str] = []
     identifiers: list[str] = []
     failures: list[str] = []
-    for (key, _), (author_payload, error) in zip(
-        author_urls, responses, strict=True
-    ):
+    for (key, _), (author_payload, error) in zip(author_urls, responses, strict=True):
         if author_payload is None:
             failures.append(
                 translate("Open Library author {key}: {error}", key=key, error=error)
@@ -370,8 +360,7 @@ async def search_by_isbn(isbn: str, holding_count: int = 1) -> SearchResult:
         "Open Library": f"https://openlibrary.org/isbn/{encoded_isbn}.json",
         "BrasilAPI": f"https://brasilapi.com.br/api/isbn/v1/{encoded_isbn}",
         "Google Books": (
-            "https://www.googleapis.com/books/v1/volumes?q=isbn:"
-            f"{encoded_isbn}"
+            f"https://www.googleapis.com/books/v1/volumes?q=isbn:{encoded_isbn}"
         ),
     }
     responses = await asyncio.gather(*(_fetch_json(url) for url in urls.values()))
@@ -398,11 +387,7 @@ async def search_by_isbn(isbn: str, holding_count: int = 1) -> SearchResult:
         )
 
     title = next(
-        (
-            fields["Título"]
-            for fields in isbn_results.values()
-            if fields.get("Título")
-        ),
+        (fields["Título"] for fields in isbn_results.values() if fields.get("Título")),
         normalized_isbn,
     )
     return {
@@ -601,7 +586,9 @@ def registration_view(
         if showing_isbn_results:
             isbn_results = result["isbn_results"]
             if isbn_results is None:
-                raise ValueError(translate("An ISBN search must include provider results."))
+                raise ValueError(
+                    translate("An ISBN search must include provider results.")
+                )
             provider_panels: list[ft.Control] = [
                 suggestion_panel(
                     translate(
@@ -665,10 +652,7 @@ def registration_view(
         submitted = True
         reject_button.disabled = True
         register_button.disabled = True
-        values = {
-            label: fields[label].value or ""
-            for label in REGISTER_FIELD_ORDER
-        }
+        values = {label: fields[label].value or "" for label in REGISTER_FIELD_ORDER}
         completed = await on_decision(result, rejected, values)
         if completed is False:
             submitted = False

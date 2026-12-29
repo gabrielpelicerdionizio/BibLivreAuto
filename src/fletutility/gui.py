@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import flet as ft
 
 from . import style_colors as stl
@@ -134,6 +136,46 @@ def fSnackBar(page: ft.Page, message: str, content, is_warning: bool = False):
         duration=3500,
     )
     page.show_dialog(snack_bar)
+
+
+def fAlertDialog(
+    page: ft.Page,
+    title: str,
+    controls: list[ft.Control],
+    actions: dict[ft.Button, Callable[..., object]] | None = None,
+    max_width: int | float = 600,
+) -> ft.AlertDialog:
+    if actions is None:
+        def close_dialog(_):
+            page.pop_dialog()
+
+        close_button = ft.Button(
+            translate("Close"),
+            bgcolor=stl.attention_color,
+            color=stl.button_text_color,
+        )
+        actions = {close_button: close_dialog}
+
+    for button, on_click in actions.items():
+        button.on_click = on_click
+
+    dialog = ft.AlertDialog(
+        modal=True,
+        bgcolor=stl.background_color,
+        title=ft.Text(
+            translate(title),
+            color=stl.lead_color,
+            weight=ft.FontWeight.BOLD,
+        ),
+        content=ft.Container(
+            width=max_width,
+            content=ft.Column(controls=controls, tight=True),
+        ),
+        actions=list(actions),
+        actions_alignment=ft.MainAxisAlignment.END,
+    )
+    page.show_dialog(dialog)
+    return dialog
 
 
 def fLoadingControl(message: str) -> ft.Container:

@@ -1,5 +1,6 @@
 import asyncio
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -334,7 +335,47 @@ def main(page: ft.Page):
     ] = []
 
     # Functions
+    def require_gemini_for_images() -> bool:
+        if not configs.get_configurations()["gemini_api"].strip():
+            message = translate(
+                "A Gemini API key is a credential that lets this app use Gemini AI "
+                "to read bibliographic details from catalog-card photos. It is needed "
+                "to add photos. Get a key at "
+                "Google AI Studio: https://aistudio.google.com/app/apikey, then enter it "
+                "in Settings under Gemini API key."
+            )
+            api_key_url = "https://aistudio.google.com/app/apikey"
+            before, link, after = message.partition(api_key_url)
+            if not link:
+                raise ValueError("The Gemini API-key message must contain its link.")
+            gui.fAlertDialog(
+                page,
+                "Gemini API key required",
+                [
+                    ft.Text(
+                        spans=[
+                            ft.TextSpan(text=before),
+                            ft.TextSpan(
+                                text=api_key_url,
+                                url=api_key_url,
+                                style=ft.TextStyle(
+                                    color=stl.lead_color,
+                                    decoration=ft.TextDecoration.UNDERLINE,
+                                ),
+                            ),
+                            ft.TextSpan(text=after),
+                        ],
+                        color=stl.text_color,
+                    )
+                ],
+            )
+            return False
+        return True
+
     async def PickImage(_):
+        if not require_gemini_for_images():
+            return
+
         accepted_types = ["jpg", "jpeg", "png", "HEIC", "HEIF"]
         file_picker = ft.FilePicker()
 
@@ -483,9 +524,43 @@ def main(page: ft.Page):
 
     def LoadGUI(_=None):
         page.appbar = appbar
-        page.navigation_bar = navbar
         page.vertical_alignment = ft.MainAxisAlignment.START
         page.clean()
+        if not biblivreregister.has_complete_setup():
+            navbar.selected_index = 0
+            page.navigation_bar = None
+            page.add(
+                ft.Column(
+                    [
+                        ft.Text(
+                            translate("BibLivre setup required"),
+                            size=24,
+                            weight=ft.FontWeight.BOLD,
+                            color=stl.lead_color,
+                        ),
+                        ft.Text(
+                            translate(
+                                "Navigation is unavailable until you configure a "
+                                "valid BibLivre URL, username, password, and save a "
+                                "mapping decision for every form field. Open Settings "
+                                "with the gear icon, enter your BibLivre credentials, "
+                                "inspect the registration form, review every field "
+                                "(including fields you choose not to map), save the "
+                                "field mappings, then save the settings."
+                            ),
+                            color=stl.secondary_text_color,
+                            size=16,
+                        ),
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=16,
+                    width=700,
+                )
+            )
+            return
+
+        page.navigation_bar = navbar
         match navbar.selected_index:
             case 0:
                 page.add(pack_column)
@@ -583,20 +658,58 @@ def main(page: ft.Page):
 
         reviewed_books = registration_reviewed.copy()
         registration_reviewed.clear()
+        settings = configs.get_configurations()
+        browser_count = min(settings["concurrent_browsers"], len(reviewed_books))
+        chunks = [
+            list(range(worker_index, len(reviewed_books), browser_count))
+            for worker_index in range(browser_count)
+        ]
+
+        def register_chunk(indices: list[int]) -> list[Exception | None]:
+            return biblivreregister.register_books(
+                [
+                    (
+                        reviewed_books[index][1],
+                        reviewed_books[index][0]["holding_count"],
+                    )
+                    for index in indices
+                ],
+                headless=settings["headless"],
+            )
+
         loading_state = gui.show_loading_screen(
             page,
             "Registering reviewed books...",
         )
         failed_books: list[infosearch.SearchResult] = []
         try:
-            for result, values in reviewed_books:
-                try:
-                    await asyncio.to_thread(
-                        biblivreregister.register_book,
-                        values,
-                        result["holding_count"],
-                    )
-                except Exception as error:
+            loop = asyncio.get_running_loop()
+            outcomes: list[Exception | None] = [None] * len(reviewed_books)
+            with ThreadPoolExecutor(max_workers=browser_count) as executor:
+                worker_results = await asyncio.gather(
+                    *(
+                        loop.run_in_executor(executor, register_chunk, chunk)
+                        for chunk in chunks
+                    ),
+                    return_exceptions=True,
+                )
+
+            for chunk, worker_result in zip(chunks, worker_results, strict=True):
+                if isinstance(worker_result, BaseException):
+                    if not isinstance(worker_result, Exception):
+                        raise worker_result
+                    for index in chunk:
+                        outcomes[index] = worker_result
+                    continue
+                for index, error in zip(chunk, worker_result, strict=True):
+                    outcomes[index] = error
+
+            for (result, values), error in zip(
+                reviewed_books,
+                outcomes,
+                strict=True,
+            ):
+                if error is not None:
                     Log(
                         "Registration failed",
                         translate(
@@ -705,6 +818,10 @@ def main(page: ft.Page):
             )
             return
 
+        if any(package.image_path for package in selected_packages):
+            if not require_gemini_for_images():
+                return
+
         for package in selected_packages:
             packed_info_column.controls.remove(package)
         UpdatePackButtons()
@@ -786,6 +903,9 @@ def main(page: ft.Page):
     def HandlePackInfo(_):
         isbn = (isbn_textfield.value or "").strip()
         holding_count_text = (holding_count_textfield.value or "1").strip()
+
+        if image_paths and not require_gemini_for_images():
+            return
 
         if not image_paths and not isbn:
             gui.fSnackBar(
@@ -934,7 +1054,7 @@ def main(page: ft.Page):
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
 
     # The rest
-    page.add(pack_column)
+    LoadGUI()
     UpdatePackButtons()
 
 
