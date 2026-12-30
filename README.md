@@ -37,24 +37,24 @@ BibLivreAuto is an unofficial automation solution designed for the BibLivre cata
 
 That was a great project. I learned about API calls, AI integration, and how to integrate different packages effectively, while improving my project organization and developing fletutility along the way. I also gained experience with GitHub Issues and Projects, simulating a real teamwork workflow.
 
-## Running the Project
+## Rodando o projeto / Running the Project
 
-1. Clone the repository:
+1. Clone o repositório / Clone the repository:
 ```
 git clone https://github.com/gabrielpelicerdionizio/BibLivreAuto.git
 cd BibLivreAuto
 ```
 
-2. Make sure you have Python 3.13 and the latest `uv` version installed.
+2. Tenha as versões mais recentes do `Python 3.13` e do `uv` instaladas / Make sure you have `Python 3.13` and the latest `uv` version installed.
 
-3. Install the project dependencies:
+3. Instale as dependências do projeto / Install the project dependencies:
 ```
 uv sync
 ```
 
-4. Run the application:
+4. Rode o app / Run the application:
 ```
-uv run biblivreauto
+uv run python -m src.biblivreauto.app
 ```
 
 ## Curiosity
