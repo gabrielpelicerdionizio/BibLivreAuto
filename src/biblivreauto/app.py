@@ -172,9 +172,7 @@ def main(page: ft.Page):
 
     add_image_button = gui.fButton("Add image", icon=ft.Icons.IMAGE)
 
-    pack_info_button = gui.fButton(
-        "Package information", icon=ft.Icons.SEND_OUTLINED
-    )
+    pack_info_button = gui.fButton("Package information", icon=ft.Icons.SEND_OUTLINED)
     pack_info_button.align = ft.Alignment.BOTTOM_RIGHT
     pack_info_button.bgcolor = "green"
 
@@ -304,9 +302,7 @@ def main(page: ft.Page):
         weight=ft.FontWeight.BOLD,
     )
     nothing_description_text = ft.Text(
-        translate(
-            "Package book information in the Package section to register books."
-        ),
+        translate("Package book information in the Package section to register books."),
         size=14,
         color=stl.secondary_text_color,
     )
@@ -319,7 +315,7 @@ def main(page: ft.Page):
 
     test_search_button = gui.fButton("Click to start the test")
     register_column = ft.Column(
-        [nothing_message, test_search_button],
+        [nothing_message],
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
         expand=True,
     )
@@ -330,9 +326,7 @@ def main(page: ft.Page):
     registration_queue: list[infosearch.SearchResult] = []
     registration_queue_index = 0
     registration_auto_register = False
-    registration_reviewed: list[
-        tuple[infosearch.SearchResult, dict[str, str]]
-    ] = []
+    registration_reviewed: list[tuple[infosearch.SearchResult, dict[str, str]]] = []
 
     # Functions
     def require_gemini_for_images() -> bool:
@@ -510,11 +504,9 @@ def main(page: ft.Page):
     def UpdateNothingText():
         if configs.is_auto_register_enabled():
             nothing_title_text.value = translate("Automatic registration is enabled")
-            nothing_description_text.value = (
-                translate(
-                    "Analyzed books will be registered without asking.\n"
-                    "Disable this in settings to turn it off."
-                )
+            nothing_description_text.value = translate(
+                "Analyzed books will be registered without asking.\n"
+                "Disable this in settings to turn it off."
             )
         else:
             nothing_title_text.value = translate("Nothing to register.")
@@ -1039,7 +1031,7 @@ def main(page: ft.Page):
     select_all_button_bottom.on_click = SelectAllPackages
     send_selected_button.on_click = SendSelectedPackages
     send_selected_button_bottom.on_click = SendSelectedPackages
-    test_search_button.on_click = RunTemporarySearchTest
+    # test_search_button.on_click = RunTemporarySearchTest
     add_image_button.on_click = PickImage
     pack_info_button.on_click = HandlePackInfo
 

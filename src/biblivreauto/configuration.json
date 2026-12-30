@@ -4,6 +4,6 @@
     "headless": false,
     "concurrent_browsers": 2,
     "biblivre_url": "",
-    "biblivre_user": "admin",
-    "biblivre_password": "abracadabra"
+    "biblivre_user": "",
+    "biblivre_password": ""
 }
