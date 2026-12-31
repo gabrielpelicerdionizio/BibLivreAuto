@@ -643,7 +643,7 @@ def main(page: ft.Page):
 
         if not registration_reviewed:
             registration_active = False
-            register_column.controls = [nothing_message, test_search_button]
+            register_column.controls = [nothing_message]
             if navbar.selected_index == 1:
                 page.update()
             return
@@ -739,7 +739,7 @@ def main(page: ft.Page):
             return
 
         registration_active = False
-        register_column.controls = [nothing_message, test_search_button]
+        register_column.controls = [nothing_message]
         if navbar.selected_index == 1:
             page.update()
 
@@ -774,7 +774,7 @@ def main(page: ft.Page):
                 await LoadNextRegistration()
             else:
                 registration_active = False
-                register_column.controls = [nothing_message, test_search_button]
+                register_column.controls = [nothing_message]
                 if navbar.selected_index == 1:
                     page.update()
             return
@@ -888,7 +888,7 @@ def main(page: ft.Page):
             await LoadNextRegistration()
         else:
             registration_active = False
-            register_column.controls = [nothing_message, test_search_button]
+            register_column.controls = [nothing_message]
             if navbar.selected_index == 1:
                 page.update()
 
@@ -994,7 +994,7 @@ def main(page: ft.Page):
         if test_index >= infosearch.TEMPORARY_TEST_COUNT:
             registration_active = False
             test_search_button.disabled = False
-            register_column.controls = [nothing_message, test_search_button]
+            register_column.controls = [nothing_message]
             if navbar.selected_index == 1:
                 page.update()
             return
